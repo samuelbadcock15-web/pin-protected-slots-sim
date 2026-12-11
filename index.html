@@ -878,8 +878,6 @@
     }
 
     function createInitialRegisteredMembers() {
-      // Kalean Vex & Dave Miller are existing reception-acquired members ready for Route B;
-      // Nadia Patel & Rory Quinn start unregistered so Route A (New Reg -> £100 Card Top-Up -> Play/Win -> eVoucher Payout) works cleanly!
       return [
         createMemberRecordFromProfile(PERSON_PROFILES.kalean, '09:42:18', false),
         createMemberRecordFromProfile(PERSON_PROFILES.dave, '10:08:51', false)
@@ -912,11 +910,55 @@
       }) || null;
     }
 
+    function findCoolingOffMatch({ name = '', email = '', phone = '', dob = '', username = '', profile = null }) {
+      const nName = String(name || profile?.name || '').trim().toLowerCase();
+      const nUser = String(username || profile?.username || '').trim().toLowerCase();
+      const nEmail = String(email || profile?.email || '').trim().toLowerCase();
+      const nPhone = normalizeDigits(phone || profile?.phone || '');
+      const nDob = String(dob || profile?.dob || '').trim();
+      const nKey = String(profile?.key || '').trim().toLowerCase();
+
+      return state.coolingOffCustomers.find(rec => {
+        const recName = String(rec.name || '').trim().toLowerCase();
+        const recUser = String(rec.username || '').trim().toLowerCase();
+        const recEmail = String(rec.email || '').trim().toLowerCase();
+        const recPhone = normalizeDigits(rec.phone || '');
+        const recDob = String(rec.dob || '').trim();
+        const recKey = String(rec.profile?.key || '').trim().toLowerCase();
+
+        if (nEmail && recEmail && nEmail === recEmail) return true;
+        if (nPhone && nPhone.length >= 6 && recPhone && nPhone === recPhone) return true;
+        if (nUser && recUser && nUser === recUser) return true;
+        if (nName && recName && nName === recName && (!nDob || !recDob || nDob === recDob)) return true;
+        if (nKey && recKey && nKey === recKey) return true;
+        return false;
+      }) || null;
+    }
+
     function blockGuestCheckInDueToExclusion(cust, matchedExclusion, contextLabel = 'Guest Check-In') {
       const who = cust?.name || matchedExclusion.name || 'Customer';
       const reason = `Blocked ${contextLabel} for ${who}: active self-exclusion on file (${matchedExclusion.duration}, logged via ${matchedExclusion.channel}).`;
       sfxBlocked();
       logStaffNotification('SELF-EXCLUSION MATCH BLOCKED GUEST', reason, 'red');
+      state.pcActiveTab = 'excludedlist';
+
+      if (cust) {
+        cust.requestFulfilled = true;
+        cust.atDeskFront = false;
+        cust.stage = 'leaving';
+        releaseSlotForCustomer(cust.id, cust.slotNumber);
+        advanceDeskQueueIfNeeded(cust.id, reason);
+      } else {
+        returnPenumbraOsToNormalScreen(reason);
+      }
+      updateHud();
+    }
+
+    function blockDueToCoolingOff(cust, coolRec, contextLabel = 'Guest Check-In / Member Registration') {
+      const who = cust?.name || coolRec.name || 'Customer';
+      const reason = `Blocked ${contextLabel} for ${who}: 24-hour cooling-off lock active (logged ${coolRec.loggedAt} after declining self-exclusion T&Cs; expires ${coolRec.expiresAt}).`;
+      sfxBlocked();
+      logStaffNotification('24-HOUR COOLING-OFF LOCK BLOCK', reason, 'red');
       state.pcActiveTab = 'excludedlist';
 
       if (cust) {
@@ -1030,7 +1072,9 @@
         agreedTerms: null,
         agreementPrinted: false,
         agreementCollected: false,
-        gamCareGiven: false
+        gamCareGiven: false,
+        coolingOffApplied: false,
+        attemptedPivotRequest: null
       };
     }
 
@@ -1072,7 +1116,7 @@
       return {
         customerId: null,
         memberId: null,
-        routeType: 'checkin', // 'reg' | 'checkin'
+        routeType: 'checkin',
         askedDetails: false,
         detailsPrefilled: false,
         profileOpened: false,
@@ -1123,7 +1167,7 @@
       state.memberTopUpFlow = createFreshMemberTopUpFlow();
       state.evoucherFlow = createFreshEvoucherFlow();
       state.chipPinState = {
-        stage: 'idle', // 'idle' | 'awaitingCustomer' | 'pinEntered' | 'approved'
+        stage: 'idle',
         amountPounds: 100.00,
         memberName: ''
       };
@@ -1151,14 +1195,12 @@
       memberTopUpFlow: createFreshMemberTopUpFlow(),
       evoucherFlow: createFreshEvoucherFlow(),
 
-      // Desk Chip & PIN terminal state
       chipPinState: {
-        stage: 'idle', // 'idle' | 'awaitingCustomer' | 'pinEntered' | 'approved'
+        stage: 'idle',
         amountPounds: 100.00,
         memberName: ''
       },
 
-      // Top-of-Members Search & Nested Profile state
       memberSearch: {
         nameOrUser: '',
         memberNumber: '',
@@ -1167,10 +1209,11 @@
         matchedIds: null
       },
       openedMemberId: null,
-      memberProfileTab: 'home', // 'home' | 'history'
+      memberProfileTab: 'home',
       paymentActionCounter: 1,
 
       selfExcludedCustomers: createInitialExcludedRecords(),
+      coolingOffCustomers: [],
       registeredMembers: createInitialRegisteredMembers(),
 
       pendingSlotTasks: [],
@@ -1191,7 +1234,7 @@
           time: nowTime(),
           kind: 'Staff Notification',
           tag: 'PENUMBRA OS',
-          msg: 'Chip & PIN terminal online • Route A (Reg + £100 Top-Up) & Route B (Member Check-In + £100 Top-Up) -> Slot Play/Win -> £200 eVoucher Payout active.',
+          msg: 'Chip & PIN terminal online • FIFO desk queue, 24h cooling-off lock, & £200 eVoucher card payout flow active.',
           level: 'green'
         }
       ]
@@ -1236,8 +1279,11 @@
       return state.pendingSlotTasks.filter(t => !t.resolved);
     }
 
+    // Strict FIFO queue order so returning customers always join the back of the line
     function getDeskQueueCustomers() {
-      return state.floorCustomers.filter(c => c.stage === 'deskQueue' && !c.requestFulfilled);
+      return state.floorCustomers
+        .filter(c => c.stage === 'deskQueue' && !c.requestFulfilled)
+        .sort((a, b) => (a.queueJoinedAt || 0) - (b.queueJoinedAt || 0));
     }
 
     function getActiveDeskCustomer() {
@@ -1361,7 +1407,6 @@
       syncRpgDialogueDom();
     }
 
-    // Card Top-Up Step 1: Staff clicks ADD PAYMENT under opened member profile
     function clickAddPaymentUnderMember(memberId) {
       const rec = state.registeredMembers.find(m => m.id === memberId);
       if (!rec) return;
@@ -1392,7 +1437,6 @@
       syncRpgDialogueDom();
     }
 
-    // Card Top-Up Step 2: Staff asks customer to insert card & enter PIN on desk terminal
     function staffAskCustomerInsertCardAndPin(custId) {
       const cust = state.floorCustomers.find(c => c.id === custId);
       if (!cust) return;
@@ -1413,7 +1457,6 @@
       syncRpgDialogueDom();
     }
 
-    // Card Top-Up Step 3: Staff clicks PROCESS on Penumbra OS
     function clickProcessCardTopUp(memberId) {
       const rec = state.registeredMembers.find(m => m.id === memberId);
       const topFlow = state.memberTopUpFlow;
@@ -2022,8 +2065,8 @@
         ctx.font = '16px sans-serif';
         ctx.fillText(
           activeGuestCust
-            ? 'Checks self-exclusion DB automatically • No name collected for guest check-in'
-            : 'Screen ready • Self-exclusion DB check runs before issuing any guest PIN',
+            ? 'Checks self-exclusion & 24h cooling-off DB automatically • No name collected'
+            : 'Screen ready • Checks self-exclusion & 24h cooling-off DB before issuing PIN',
           bodyX + 16,
           bodyY + 57
         );
@@ -2084,7 +2127,7 @@
           ctx.fillText(`4-DIGIT GUEST PIN PRINTED: ${g.printedPin} (ANONYMOUS)`, bodyX + 198, bodyY + 234);
           ctx.fillStyle = '#f8fafc';
           ctx.font = '17px sans-serif';
-          ctx.fillText(`Self-exclusion DB checked clear • Guest collecting slip for Slot #0${targetSlot}.`, bodyX + 198, bodyY + 272);
+          ctx.fillText(`Self-exclusion & 24h cooling-off DB clear • Collecting slip for Slot #0${targetSlot}.`, bodyX + 198, bodyY + 272);
           ctx.fillStyle = '#94a3b8';
           ctx.font = '15px sans-serif';
           ctx.fillText('Temporary photo buffer clears automatically on reset.', bodyX + 198, bodyY + 306);
@@ -2113,7 +2156,7 @@
           ctx.fillText('Step 1: Click TAKE PHOTO to show guest photo on screen', w / 2, bodyY + 254);
           ctx.fillStyle = '#64748b';
           ctx.font = '16px monospace';
-          ctx.fillText('Step 2: PRINT PIN unlocks once photo is captured', w / 2, bodyY + 292);
+          ctx.fillText('Step 2: PRINT PIN unlocks once photo & DB checks pass', w / 2, bodyY + 292);
         }
       }
 
@@ -2229,10 +2272,15 @@
         const f = state.selfExcludeFlow;
         ctx.fillStyle = '#111b2e';
         ctx.fillRect(bodyX, bodyY, bodyW, 46);
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = 'bold 18px sans-serif';
+        ctx.strokeStyle = f.coolingOffApplied ? '#ef4444' : '#334155';
+        ctx.strokeRect(bodyX, bodyY, bodyW, 46);
+        ctx.fillStyle = f.coolingOffApplied ? '#fca5a5' : '#f8fafc';
+        ctx.font = 'bold 17px sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText(`Member Status: ${f.askedMember ? (f.isMember ? 'YES (Member — Username & DOB)' : 'NO (Non-Member — Name, DOB, Phone, Email)') : 'Talk to active desk customer first'}`, bodyX + 14, bodyY + 29);
+        const statusHeadline = f.coolingOffApplied
+          ? '24-HOUR COOLING-OFF LOCK ACTIVE (DECLINED SELF-EXCLUSION T&Cs)'
+          : `Member Status: ${f.askedMember ? (f.isMember ? 'YES (Member — Username & DOB)' : 'NO (Non-Member — Name, DOB, Phone, Email)') : 'Talk to active desk customer first'}`;
+        ctx.fillText(statusHeadline, bodyX + 14, bodyY + 29);
 
         const fields = [
           { label: f.isMember ? 'USERNAME' : 'FULL NAME (NOT USERNAME)', val: f.isMember ? f.username : f.name },
@@ -2271,24 +2319,26 @@
         drawPcButton(ctx, bodyX, bodyY + 244, bodyW, 48, '🛑 SELF-EXCLUDE (SHOW TERMS & CONDITIONS)', '#dc2626', '#ffffff', '#fca5a5', 'hitSelfExclude', null, 18);
 
         if (f.termsShown) {
-          ctx.fillStyle = '#1e293b';
+          ctx.fillStyle = f.coolingOffApplied ? 'rgba(127, 29, 29, 0.55)' : '#1e293b';
           ctx.fillRect(bodyX, bodyY + 300, bodyW, 74);
 
-          const decided = f.customerAnswer !== null && !f.deciding;
+          const decided = f.customerAnswer !== null && !f.deciding && !f.coolingOffApplied;
           const yesAllowed = decided && f.customerAnswer === true;
           const noAllowed = decided && f.customerAnswer === false;
 
-          ctx.fillStyle = '#fde68a';
-          ctx.font = 'bold 15px sans-serif';
+          ctx.fillStyle = f.coolingOffApplied ? '#fca5a5' : '#fde68a';
+          ctx.font = 'bold 14px sans-serif';
           ctx.textAlign = 'left';
-          if (f.deciding) {
+          if (f.coolingOffApplied) {
+            ctx.fillText('24-HOUR COOL-OFF LOCKED: Blocks Guest Check-In & Member Registration for 24h.', bodyX + 14, bodyY + 332);
+          } else if (f.deciding) {
             ctx.fillText('Customer is deciding...', bodyX + 14, bodyY + 332);
           } else if (f.customerAnswer === true) {
             ctx.fillText('Customer said YES -> Click YES (PRINT)', bodyX + 14, bodyY + 332);
           } else if (f.customerAnswer === false) {
-            ctx.fillText('Customer declined -> Click DECLINE', bodyX + 14, bodyY + 332);
+            ctx.fillText('Customer declined -> Click DECLINE (triggers 24h cool-off lock)', bodyX + 14, bodyY + 332);
           } else {
-            ctx.fillText(`Ask customer first — buttons unlock after their decision`, bodyX + 14, bodyY + 332);
+            ctx.fillText('Ask customer first — buttons unlock after their decision', bodyX + 14, bodyY + 332);
           }
 
           drawPcButton(
@@ -2312,10 +2362,10 @@
             bodyY + 312,
             165,
             48,
-            'DECLINE',
+            f.coolingOffApplied ? '24H LOCKED' : 'DECLINE',
             noAllowed ? '#475569' : '#1b2232',
-            noAllowed ? '#ffffff' : '#64748b',
-            noAllowed ? '#94a3b8' : '#283548',
+            noAllowed ? '#ffffff' : (f.coolingOffApplied ? '#fca5a5' : '#64748b'),
+            noAllowed ? '#94a3b8' : (f.coolingOffApplied ? '#ef4444' : '#283548'),
             'agreeExTerms',
             false,
             16,
@@ -2324,19 +2374,48 @@
         }
       }
 
-      // TAB 4: SELF-EXCLUDED CUSTOMERS
+      // TAB 4: SELF-EXCLUDED & 24-HOUR COOLING-OFF LIST
       else if (tab === 'excludedlist') {
-        state.selfExcludedCustomers.slice(0, 4).forEach((item, idx) => {
+        const combinedRows = [
+          ...state.coolingOffCustomers.map(c => ({ ...c, _recordKind: 'cooloff' })),
+          ...state.selfExcludedCustomers.map(e => ({ ...e, _recordKind: 'excluded' }))
+        ];
+
+        combinedRows.slice(0, 4).forEach((item, idx) => {
           const ry = bodyY + idx * 96;
-          ctx.fillStyle = 'rgba(127, 29, 29, 0.35)';
+          const isCoolOff = item._recordKind === 'cooloff';
+
+          ctx.fillStyle = isCoolOff ? 'rgba(180, 83, 9, 0.34)' : 'rgba(127, 29, 29, 0.35)';
           ctx.fillRect(bodyX, ry, bodyW, 88);
-          ctx.strokeStyle = item.photoRevealed ? '#10b981' : '#f59e0b';
+          ctx.strokeStyle = isCoolOff ? '#f59e0b' : (item.photoRevealed ? '#10b981' : '#f59e0b');
           ctx.lineWidth = 2;
           ctx.strokeRect(bodyX, ry, bodyW, 88);
 
           const thumbX = bodyX + 10;
           const thumbY = ry + 10;
           const thumbSize = 68;
+
+          if (isCoolOff) {
+            if (item.profile) {
+              drawPortraitOnCanvas(ctx, thumbX, thumbY, thumbSize, item.profile);
+            } else {
+              drawScrambledPortraitOnCanvas(ctx, thumbX, thumbY, thumbSize, item.id);
+            }
+
+            ctx.fillStyle = '#fde68a';
+            ctx.font = 'bold 17px monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(`⏳ 24-HOUR COOLING-OFF LOCK // ${item.name}`, bodyX + 90, ry + 30);
+
+            ctx.fillStyle = '#fca5a5';
+            ctx.font = 'bold 14px monospace';
+            ctx.fillText(`Reason: ${item.reason} • Logged ${item.loggedAt} • Expires ${item.expiresAt}`, bodyX + 90, ry + 53);
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '14px sans-serif';
+            ctx.fillText('Blocks Guest Check-In (Desk & Kiosk) and Member Registration for 24 hours.', bodyX + 90, ry + 76);
+            return;
+          }
 
           if (item.photoRevealed && item.profile) {
             drawPortraitOnCanvas(ctx, thumbX, thumbY, thumbSize, item.profile);
@@ -2564,7 +2643,7 @@
         }
       }
 
-      // TAB 6: MEMBERS (TOP SEARCH BAR + SCRAMBLE/UNSCRAMBLE + NESTED HOME & TRANSACTION HISTORY + ADD PAYMENT / PROCESS EVOUCHER)
+      // TAB 6: MEMBERS
       else if (tab === 'members') {
         const openedRec = state.openedMemberId
           ? state.registeredMembers.find(m => m.id === state.openedMemberId)
@@ -2616,7 +2695,6 @@
           ctx.textAlign = 'right';
           ctx.fillText(`${openedRec.name.toUpperCase()} • ${openedRec.memberNumber} • BAL: £${Number(openedRec.balancePounds || 0).toFixed(2)}`, bodyX + bodyW - 14, bodyY + 28);
 
-          // Top-Right Profile Portrait + Scramble / Unscramble Toggle
           const pSize = 96;
           const pX = bodyX + bodyW - pSize - 12;
           const pY = bodyY + 54;
@@ -2705,7 +2783,6 @@
             }
           }
 
-          // Bottom Action Strip: either eVoucher Payout (if returning with voucher) OR Add Payment (£100.00 Chip & PIN Card Top-Up)
           const actY = bodyY + 276;
           if (ev) {
             ctx.fillStyle = '#111b2e';
@@ -2754,7 +2831,6 @@
               alreadyProcessing
             );
           } else {
-            // ADD PAYMENT (£100.00 CHIP & PIN CARD TOP-UP)
             ctx.fillStyle = '#111b2e';
             ctx.fillRect(bodyX, actY, bodyW, 96);
             ctx.strokeStyle = topFlow.paymentProcessed ? '#10b981' : (topFlow.addPaymentClicked ? '#38bdf8' : '#f59e0b');
@@ -2815,7 +2891,6 @@
             );
           }
         } else {
-          // TOP SEARCH BAR AT TOP OF MEMBERS TAB
           const s = state.memberSearch;
           ctx.fillStyle = '#111b2e';
           ctx.fillRect(bodyX, bodyY, bodyW, 82);
@@ -2931,7 +3006,7 @@
         }
       }
 
-      // TAB 7: EXAMPLE 2 (KEPT UNTOUCHED AS RESERVED TAB)
+      // TAB 7: EXAMPLE 2
       else if (tab === 'ex2') {
         ctx.fillStyle = '#111b2e';
         ctx.fillRect(bodyX, bodyY, bodyW, 130);
@@ -2962,7 +3037,7 @@
         ctx.fillText('Independent module tab ready for custom tools.', bodyX + 20, bodyY + 88);
       }
 
-      // TAB 10: LOGS (STAFF NOTIFICATIONS & PAYMENT ACTIONS)
+      // TAB 10: LOGS
       else {
         state.auditLogs.slice(0, 5).forEach((item, idx) => {
           const ry = bodyY + idx * 74;
@@ -3003,8 +3078,7 @@
 
       recPcTexture.needsUpdate = true;
     }
-
-    function handle3dPcMonitorTap(hit) {
+function handle3dPcMonitorTap(hit) {
       if (!hit || !hit.uv) return;
       const px = hit.uv.x * recPcCanvas.width;
       const py = (1 - hit.uv.y) * recPcCanvas.height;
@@ -3123,7 +3197,7 @@
             return;
           }
           if (act === 'agreeExTerms') {
-            if (state.selfExcludeFlow.customerAnswer === null || state.selfExcludeFlow.deciding || state.selfExcludeFlow.customerAnswer !== Boolean(pay)) {
+            if (state.selfExcludeFlow.coolingOffApplied || state.selfExcludeFlow.customerAnswer === null || state.selfExcludeFlow.deciding || state.selfExcludeFlow.customerAnswer !== Boolean(pay)) {
               sfxBlocked();
               return;
             }
@@ -3183,7 +3257,8 @@
       mesh.userData = userData;
       interactiveMeshes.push(mesh);
     }
-/* ==========================================================================
+
+    /* ==========================================================================
        3D SLOT MACHINE FACTORY (WITH #1-#4 SIGN ABOVE EACH MACHINE)
        ========================================================================== */
     const REEL_SYMBOLS = ['🍒', '🍋', '🔔', 'BAR', '7️⃣', '💎'];
@@ -4096,6 +4171,7 @@
       state.memberTopUpFlow = createFreshMemberTopUpFlow();
       state.evoucherFlow = createFreshEvoucherFlow();
       state.selfExcludedCustomers = createInitialExcludedRecords();
+      state.coolingOffCustomers = [];
       state.registeredMembers = createInitialRegisteredMembers();
       resetGuestCheckInScreen('Shift reset');
     }
@@ -4161,6 +4237,7 @@
         fundedTopUpAmount: 0,
         willPlayWinAndReturnEvoucher: false,
         returningWithEvoucher: false,
+        queueJoinedAt: 0,
         pin,
         slotNumber: targetSlot,
         rig,
@@ -4294,6 +4371,14 @@
       const isGuest = reqType === 'Guest Check-In';
       const displayLabel = getCustomerDisplayLabel(cust);
 
+      if (isGuest || reqType === 'Member Registration') {
+        const coolHit = findCoolingOffMatch({ profile: cust.profile });
+        if (coolHit) {
+          blockDueToCoolingOff(cust, coolHit, reqType);
+          return;
+        }
+      }
+
       if (isGuest) {
         const excludedHit = findSelfExclusionMatch({ profile: cust.profile });
         if (excludedHit) {
@@ -4309,7 +4394,7 @@
           targetSlot: cust.slotNumber
         };
         state.pcActiveTab = 'checkin';
-        logStaffNotification('GUEST CHECK-IN READY', `Self-exclusion DB clear for ${displayLabel} • Penumbra OS -> Check In ready.`, 'amber');
+        logStaffNotification('GUEST CHECK-IN READY', `Self-exclusion & 24h cooling-off DB clear for ${displayLabel} • Penumbra OS -> Check In ready.`, 'amber');
       } else if (reqType === 'Member Check-In & Top-Up') {
         let memRec = state.registeredMembers.find(
           m => m.profile?.key === cust.profile?.key || m.name.toLowerCase() === cust.name.toLowerCase()
@@ -4388,6 +4473,7 @@
       updateHud();
     }
 
+    // Lands cleanly on forcedCategory (including 'eVoucher Payout') without looping forever
     function updateCustomerRequestCycling(cust, dt) {
       if (!cust || cust.stage !== 'deskQueue' || !cust.atDeskFront || !cust.requestTriggered || cust.requestFulfilled) return;
       const activeDesk = getActiveDeskCustomer();
@@ -4404,16 +4490,20 @@
         cust.requestCycleIndex++;
 
         const targetCat = cust.forcedCategory || null;
-        const shouldLand = cust.requestCycleIndex >= 5 && (!targetCat || opt === targetCat);
+        const shouldLand = targetCat
+          ? cust.requestCycleIndex >= 4
+          : cust.requestCycleIndex >= 5;
+
         if (shouldLand) {
-          cust.lockedRequest = opt;
+          const finalReq = targetCat || opt;
+          cust.lockedRequest = finalReq;
           state.inspectedCustomerId = cust.id;
           sfxClick();
-          if (opt === 'Hot Drink') {
+          if (finalReq === 'Hot Drink') {
             cust.drinkCycleIndex = 0;
             cust.drinkCycleTimer = 0.22;
           } else {
-            initializeFlowForRequest(cust, opt);
+            initializeFlowForRequest(cust, finalReq);
           }
         }
       } else if (cust.lockedRequest === 'Hot Drink' && !cust.lockedDrink) {
@@ -4556,9 +4646,6 @@
       getActiveDeskCustomer();
     }
 
-    /* ==========================================================================
-       DIALOGUE & WORKFLOW HELPERS (ROUTE A REG+TOPUP, ROUTE B CHECKIN+TOPUP, EVOUCHER)
-       ========================================================================== */
     function staffAskPostRegAnythingElse(custId) {
       const cust = state.floorCustomers.find(c => c.id === custId);
       if (!cust) return;
@@ -4693,6 +4780,11 @@
     function staffGreetGuestCheckIn(custId) {
       const cust = state.floorCustomers.find(c => c.id === custId);
       if (!cust) return;
+      const coolHit = findCoolingOffMatch({ profile: cust.profile });
+      if (coolHit) {
+        blockDueToCoolingOff(cust, coolHit, 'Guest Check-In');
+        return;
+      }
       const excludedHit = findSelfExclusionMatch({ profile: cust.profile });
       if (excludedHit) {
         blockGuestCheckInDueToExclusion(cust, excludedHit, 'Guest Check-In');
@@ -4702,7 +4794,7 @@
       const guestLabel = getCustomerDisplayLabel(cust);
       state.guestCheckIn.greeted = true;
       state.pcActiveTab = 'checkin';
-      logStaffNotification('GUEST CHECK-IN STARTED', `Self-exclusion DB clear • Staff told ${guestLabel}: "No problem, just look toward the camera on top of the monitor for a quick photo."`, 'info');
+      logStaffNotification('GUEST CHECK-IN STARTED', `Self-exclusion & 24h cooling-off DB clear • Staff told ${guestLabel}: "No problem, just look toward the camera on top of the monitor for a quick photo."`, 'info');
       syncRpgDialogueDom();
       drawReceptionPcScreen();
     }
@@ -4815,17 +4907,35 @@
           returnPenumbraOsToNormalScreen('Self-exclusion agreement printed');
         }
       } else {
-        sfxClick();
+        sfxBlocked();
+        f.coolingOffApplied = true;
         f.gamCareGiven = true;
-        logStaffNotification('SELF-EXCLUSION DECLINED', `Customer declined self-exclusion terms and left the venue.`, 'info');
+        f.attemptedPivotRequest = (state.floorCustomerCounter % 2 === 0) ? 'Member Registration' : 'Guest Check-In';
+
+        const entryName = f.name || f.username || (cust ? cust.name : 'Customer');
+        const loggedTime = nowTime();
+        state.coolingOffCustomers.unshift({
+          id: 'cool_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          name: entryName,
+          username: f.username || cust?.profile?.username || '',
+          dob: f.dob || cust?.profile?.dob || '',
+          phone: f.phone || cust?.profile?.phone || '',
+          email: f.email || cust?.profile?.email || '',
+          reason: 'Declined Self-Exclusion T&Cs',
+          duration: '24 Hours',
+          loggedAt: loggedTime,
+          expiresAt: `Tomorrow ${loggedTime}`,
+          profile: cust ? { ...cust.profile } : null
+        });
+
+        logStaffNotification(
+          '24-HOUR COOLING-OFF LOCK APPLIED',
+          `${entryName} declined self-exclusion terms — automatic 24-hour cooling-off lock active across Guest Check-In & Member Registration (expires Tomorrow ${loggedTime}).`,
+          'red'
+        );
+
         if (cust) {
-          cust.requestFulfilled = true;
-          cust.atDeskFront = false;
-          cust.stage = 'leaving';
-          releaseSlotForCustomer(cust.id, cust.slotNumber);
-          advanceDeskQueueIfNeeded(cust.id, 'Customer declined self-exclusion');
-        } else {
-          returnPenumbraOsToNormalScreen('Customer declined self-exclusion');
+          state.inspectedCustomerId = cust.id;
         }
       }
       updateHud();
@@ -4839,6 +4949,13 @@
       r.capturedProfile = activeCust ? { ...activeCust.profile } : { ...PERSON_PROFILES.nadia };
       r.photoTaken = true;
 
+      const coolMatch = findCoolingOffMatch({
+        name: r.name,
+        email: r.email,
+        phone: r.phone,
+        dob: r.dob,
+        profile: r.capturedProfile
+      });
       const excludedMatch = findSelfExclusionMatch({
         name: r.name,
         email: r.email,
@@ -4850,7 +4967,11 @@
         m => m.name.toLowerCase() === r.name.toLowerCase() || (r.email && m.email.toLowerCase() === r.email.toLowerCase())
       );
 
-      if (excludedMatch) {
+      if (coolMatch) {
+        r.conflictFound = true;
+        r.conflictReason = `24-Hour Cooling-Off Lock active until ${coolMatch.expiresAt} (declined self-exclusion T&Cs).`;
+        logStaffNotification('REGISTRATION BLOCKED (24H COOL-OFF)', r.conflictReason, 'red');
+      } else if (excludedMatch) {
         r.conflictFound = true;
         r.conflictReason = `Prior Self-Exclusion found for ${r.name} (${excludedMatch.duration}).`;
         logStaffNotification('REGISTRATION BLOCKED (SELF-EXCLUDED)', r.conflictReason, 'red');
@@ -4860,7 +4981,7 @@
         logStaffNotification('EXISTING ACCOUNT FOUND', r.conflictReason, 'amber');
       } else {
         r.conflictFound = false;
-        r.conflictReason = 'Clear: no self-exclusion & no existing account found.';
+        r.conflictReason = 'Clear: no 24h cooling-off lock, no self-exclusion & no existing account found.';
         logStaffNotification('MEMBER PHOTO & SYSTEM CHECK CLEAR', `${r.name}: face captured on screen & clear to show Membership Terms.`, 'green');
       }
     }
@@ -4868,6 +4989,11 @@
     function promptMemberRegDetailsDialogueIfNeeded() {
       const deskCust = getActiveDeskCustomer();
       if (!deskCust || !deskCust.atDeskFront || !deskCust.requestTriggered || deskCust.lockedRequest !== 'Member Registration') {
+        return false;
+      }
+      const coolHit = findCoolingOffMatch({ profile: deskCust.profile });
+      if (coolHit) {
+        blockDueToCoolingOff(deskCust, coolHit, 'Member Registration');
         return false;
       }
       const r = state.memberRegFlow;
@@ -4890,6 +5016,11 @@
     function askMemberRegDetails(custId) {
       const cust = state.floorCustomers.find(c => c.id === custId);
       if (!cust) return;
+      const coolHit = findCoolingOffMatch({ profile: cust.profile });
+      if (coolHit) {
+        blockDueToCoolingOff(cust, coolHit, 'Member Registration');
+        return;
+      }
       sfxClick();
       const r = state.memberRegFlow;
       r.customerId = cust.id;
@@ -5028,6 +5159,18 @@
       r.guestDecisionResolved = true;
 
       if (wantGuest) {
+        const coolHit = findCoolingOffMatch({
+          name: r.name,
+          email: r.email,
+          phone: r.phone,
+          dob: r.dob,
+          profile: r.capturedProfile || cust?.profile
+        });
+        if (coolHit) {
+          blockDueToCoolingOff(cust, coolHit, 'Guest Check-In Fallback');
+          return;
+        }
+
         const excludedHit = findSelfExclusionMatch({
           name: r.name,
           email: r.email,
@@ -5057,7 +5200,7 @@
           targetSlot
         };
         state.pcActiveTab = 'checkin';
-        logStaffNotification('SWITCHED TO GUEST CHECK-IN', `Self-exclusion DB clear for ${r.name || guestLabel} — opted for guest check-in, Penumbra OS moved to Check In tab.`, 'green');
+        logStaffNotification('SWITCHED TO GUEST CHECK-IN', `Self-exclusion & 24h cooling-off DB clear for ${r.name || guestLabel} — opted for guest check-in, Penumbra OS moved to Check In tab.`, 'green');
         updateHud();
       } else {
         sfxClick();
@@ -5081,6 +5224,18 @@
       r.termsAccepted = accepted;
 
       if (accepted) {
+        const coolHit = findCoolingOffMatch({
+          name: r.name,
+          email: r.email,
+          phone: r.phone,
+          dob: r.dob,
+          profile: r.capturedProfile || cust?.profile
+        });
+        if (coolHit) {
+          blockDueToCoolingOff(cust, coolHit, 'Member Registration');
+          return;
+        }
+
         sfxSuccess();
         const memNum = (r.capturedProfile && r.capturedProfile.memberNumber) || ('MEM-' + Math.floor(500 + Math.random() * 499));
         const created = {
@@ -5131,11 +5286,18 @@
     }
 
     function clickGuestTakePhoto() {
-      sfxShutter();
       const g = state.guestCheckIn;
       const activeGuestCust = state.floorCustomers.find(c => c.id === g.customerId) ||
         getActiveDeskCustomer() ||
         state.floorCustomers[0];
+      const profileToCheck = activeGuestCust ? activeGuestCust.profile : g.capturedProfile;
+      const coolHit = findCoolingOffMatch({ profile: profileToCheck });
+      if (coolHit) {
+        blockDueToCoolingOff(activeGuestCust, coolHit, 'Guest Check-In');
+        return;
+      }
+
+      sfxShutter();
       g.capturedProfile = activeGuestCust ? { ...activeGuestCust.profile } : { ...PERSON_PROFILES.nadia };
       g.photoReady = false;
       g.burstRunning = true;
@@ -5173,6 +5335,11 @@
         return;
       }
       const cust = state.floorCustomers.find(c => c.id === g.customerId);
+      const coolHit = findCoolingOffMatch({ profile: g.capturedProfile || cust?.profile });
+      if (coolHit) {
+        blockDueToCoolingOff(cust, coolHit, 'Guest PIN Print');
+        return;
+      }
       const excludedHit = findSelfExclusionMatch({ profile: g.capturedProfile || cust?.profile });
       if (excludedHit) {
         blockGuestCheckInDueToExclusion(cust, excludedHit, 'Guest PIN Print');
@@ -5193,7 +5360,7 @@
         if (state.inspectedCustomerId === cust.id) state.inspectedCustomerId = null;
       }
 
-      logStaffNotification('4-DIGIT GUEST PIN PRINTED', `Self-exclusion DB clear • Printed anonymous guest PIN ${pinCode} on desk printer for Slot #0${g.targetSlot}.`, 'green');
+      logStaffNotification('4-DIGIT GUEST PIN PRINTED', `Self-exclusion & 24h cooling-off DB clear • Printed anonymous guest PIN ${pinCode} on desk printer for Slot #0${g.targetSlot}.`, 'green');
       updateHud();
     }
 
@@ -5294,8 +5461,8 @@
         speechEl.textContent = `"I've inserted my card and entered my PIN on the terminal."`;
         hintEl.textContent = `Chip & PIN terminal shows PIN: **** OK — click PROCESS £100.00 PAYMENT on Penumbra OS.`;
       } else {
-        speechEl.textContent = `"Cheers—I can see the £100.00 credited and I've got my session PIN (${topFlow.sessionPinIssued || cust.pin}). Heading over to Slot #0${cust.slotNumber}!"`;
-        hintEl.textContent = `${cust.name} is heading to Slot #0${cust.slotNumber} to play, win, and cash out an eVoucher.`;
+        speechEl.textContent = `"Cheers—I can see the £100.00 credited and I've got my session PIN (${topFlow.sessionPinIssued || cust.pin}). Heading over to Slot #0${cust.slotNumber} to have a good play!"`;
+        hintEl.textContent = `${cust.name} is playing Slot #0${cust.slotNumber}, will win £100.00, and will join the back of the queue with a £200.00 eVoucher.`;
       }
     }
 
@@ -5346,8 +5513,8 @@
         });
         hintEl.textContent = `Click the customer (or option 1) to trigger their request.`;
       } else if (!cust.lockedRequest) {
-        const curReq = REQUEST_CYCLE_OPTIONS[cust.requestCycleIndex % REQUEST_CYCLE_OPTIONS.length];
-        reqTag.textContent = `DECIDING REQUEST: ${curReq.toUpperCase()}...${queueNote}`;
+        const curReq = cust.forcedCategory || REQUEST_CYCLE_OPTIONS[cust.requestCycleIndex % REQUEST_CYCLE_OPTIONS.length];
+        reqTag.textContent = `LOCKING REQUEST: ${curReq.toUpperCase()}...${queueNote}`;
         speechEl.textContent = `"Hi there, just a second..."`;
         hintEl.textContent = `Serving ${getCustomerDisplayLabel(cust)} first${queueNote}.`;
       } else if (cust.lockedRequest === 'Member Check-In & Top-Up') {
@@ -5374,21 +5541,21 @@
         const termLabel = memRec?.evoucher?.terminalLabel || 'Terminal #02';
         const cashoutTime = memRec?.evoucher?.cashoutTime || '11:48:22';
 
-        reqTag.textContent = `£200.00 EVOUCHER + PHYSICAL BANK CARD // ${termLabel.toUpperCase()}${queueNote}`;
+        reqTag.textContent = `£200.00 EVOUCHER PAYOUT (£100 TOP-UP + £100 WIN) // ${termLabel.toUpperCase()}${queueNote}`;
 
         if (!evFlow.askedMemberDetails) {
-          speechEl.textContent = `"Hi Sam—I've just come back from ${termLabel} holding this £200.00 eVoucher (cashed out at ${cashoutTime}) and my physical bank card. Could you process the eVoucher for me?"`;
+          speechEl.textContent = `"Hi Sam—I've just had a great session on ${termLabel}, won £100.00 on top of my £100.00 deposit, and cashed out this £200.00 eVoucher at ${cashoutTime}! Could you process the £200.00 back onto my physical bank card?"`;
           options.push({
-            label: `"Of course. Could I take your membership details so I can pull up your account?"`,
+            label: `"Congrats on the win! Could I take your membership details so I can pull up your account?"`,
             greenHighlight: true,
             fn: () => { staffAskEvoucherMemberDetails(cust.id); }
           });
           hintEl.textContent = `Ask for membership details—${cust.name} will agree and prefill the search bar on Members.`;
         } else if (!evFlow.processedPayout) {
-          speechEl.textContent = `"Yes, of course—here are my membership details, my £200.00 eVoucher from ${termLabel} at ${cashoutTime}, and my physical bank card."`;
+          speechEl.textContent = `"Yes, of course—here are my membership details, my £200.00 eVoucher from ${termLabel} at ${cashoutTime}, and my physical bank card for the £200.00 payout."`;
           hintEl.textContent = `Click FIND on Members -> open profile -> unscramble photo -> verify £100 top-up, £100 win, £200 voucher & card name -> PROCESS EVOUCHER.`;
         } else if (!evFlow.wrapUpAsked) {
-          speechEl.textContent = `"I can see it's now set to Processing Payout—cheers for sorting that out so quickly!"`;
+          speechEl.textContent = `"I can see the £200.00 payout is now set to Processing Payout to my card—cheers for sorting that out so quickly!"`;
           options.push({
             label: `"That's all been processed for you. Is there anything I can help you with?"`,
             greenHighlight: true,
@@ -5398,7 +5565,7 @@
         } else {
           speechEl.textContent = `"No thank you"`;
           options.push({
-            label: `"No problem at all—have a great rest of your day!" (Member leaves)`,
+            label: `"No problem at all—enjoy your £200.00 and have a great day!" (Member leaves)`,
             greenHighlight: true,
             fn: () => { completeEvoucherCustomerDeparture(cust.id); }
           });
@@ -5467,7 +5634,7 @@
             label: `"No problem, no name needed for a guest check-in—just look at the camera on top of the screen."`,
             fn: () => { staffGreetGuestCheckIn(cust.id); }
           });
-          hintEl.textContent = `Guest check-in (checks self-exclusion DB)${queueNote}. Turn to monitor -> TAKE PHOTO -> PRINT PIN.`;
+          hintEl.textContent = `Guest check-in (checks self-exclusion & 24h cooling-off DB)${queueNote}. Turn to monitor -> TAKE PHOTO -> PRINT PIN.`;
         } else if (!g.photoReady) {
           speechEl.textContent = `"Ready whenever you are—looking right at the camera on top of your screen."`;
           hintEl.textContent = 'Turn to the monitor and click TAKE PHOTO; PRINT PIN unlocks once photo appears.';
@@ -5478,70 +5645,98 @@
           speechEl.textContent = `"Got my PIN (${g.printedPin})—cheers! Heading over to Slot #0${cust.slotNumber}."`;
         }
       } else if (cust.lockedRequest === 'Self-Exclude') {
-        reqTag.textContent = `SELF-EXCLUSION REQUEST${queueNote}`;
         const f = state.selfExcludeFlow;
-        if (!f.askedMember) {
-          speechEl.textContent = `"Hello... I’d like to self-exclude myself from the venue today, please."`;
+        if (f.coolingOffApplied) {
+          reqTag.textContent = `24-HOUR COOLING-OFF LOCK ACTIVE${queueNote}`;
+          const pivotLabel = f.attemptedPivotRequest || 'Guest Check-In';
+          speechEl.textContent = pivotLabel === 'Guest Check-In'
+            ? `"Actually, forget the self-exclusion—can I just do a quick guest check-in and play instead?"`
+            : `"Actually, forget the self-exclusion—can I register for a membership account instead?"`;
           options.push({
-            label: `"Of course, I can help with that right away. Are you already a registered member?"`,
-            fn: () => { staffAskMemberStatus(cust.id); }
+            label: `"Sorry, because you started a self-exclusion and declined the terms, Penumbra OS places an automatic 24-hour cooling-off lock on both Guest Check-In and Member Registration."`,
+            greenHighlight: true,
+            fn: () => {
+              const coolRec = findCoolingOffMatch({
+                name: f.name,
+                username: f.username,
+                dob: f.dob,
+                phone: f.phone,
+                email: f.email,
+                profile: cust.profile
+              });
+              blockDueToCoolingOff(cust, coolRec || {
+                name: cust.name,
+                loggedAt: nowTime(),
+                expiresAt: 'Tomorrow ' + nowTime()
+              }, pivotLabel);
+            }
           });
-          hintEl.textContent = `Active: ${cust.name}${queueNote}. Ask whether they are a member first.`;
-        } else if (!f.askedDetails) {
-          speechEl.textContent = f.isMember
-            ? `"Yes, I’m a registered member here."`
-            : `"No, I’m not a member—I’ve only played as a guest."`;
-          options.push({
-            label: f.isMember
-              ? `"No problem. Could you confirm your username and date of birth for me?"`
-              : `"No problem. Could I take your full name, date of birth, phone number, and email?"`,
-            fn: () => { staffRequestSelfExcludeDetails(cust.id); }
-          });
-          hintEl.textContent = 'Details auto-fill into the Self-Exclude tab on the monitor.';
-        } else if (!f.askedDuration) {
-          speechEl.textContent = f.isMember
-            ? `"Sure—my username is ${f.username} and my date of birth is ${f.dob}."`
-            : `"Sure—I'm ${f.name}, DOB ${f.dob}, phone ${maskPhoneLastThree(f.phone)}, email ${f.email}."`;
-          options.push({
-            label: `"Thank you. How long would you like the self-exclusion to last—6 months, 1 year, 5 years, or indefinite?"`,
-            fn: () => { staffAskExclusionDuration(cust.id); }
-          });
-          hintEl.textContent = 'Ask the customer how long they want to self-exclude for.';
-        } else if (!f.termsShown) {
-          speechEl.textContent = `"Let’s make it ${f.duration}, please."`;
-          hintEl.textContent = 'Turn to the monitor and click SELF-EXCLUDE to bring up T&Cs.';
-        } else if (f.agreedTerms === null) {
-          if (!f.deciding && f.customerAnswer === null) {
-            speechEl.textContent = `"I can see the self-exclusion terms for ${f.duration} on the screen."`;
+          hintEl.textContent = `24-hour cooling-off lock blocks ${pivotLabel} — inform customer and clear desk.`;
+        } else {
+          reqTag.textContent = `SELF-EXCLUSION REQUEST${queueNote}`;
+          if (!f.askedMember) {
+            speechEl.textContent = `"Hello... I’d like to self-exclude myself from the venue today, please."`;
             options.push({
-              label: `"Please read through the terms and conditions. Do you agree to proceed?"`,
-              fn: () => { startCustomerYesNoRoulette(f); }
+              label: `"Of course, I can help with that right away. Are you already a registered member?"`,
+              fn: () => { staffAskMemberStatus(cust.id); }
             });
-            hintEl.textContent = 'Ask the customer—they will weigh up Yes or Decline on the panel.';
-          } else if (f.deciding) {
-            useCustomRouletteDom = true;
-            speechEl.textContent = `"Hmm... let me think about those ${f.duration} terms..."`;
-            hintEl.textContent = 'Customer is weighing up Yes or Decline...';
-            renderTwoChoiceRoulette(
-              optsEl,
-              f,
-              `Customer: "Yes, I agree to the terms." → Click YES (PRINT) on screen`,
-              `Customer: "No, I decline." → Click DECLINE on screen`
-            );
-          } else {
-            useCustomRouletteDom = true;
-            speechEl.textContent = f.customerAnswer
-              ? `"Yes, I agree to the terms."`
-              : `"No, I decline."`;
-            hintEl.textContent = f.customerAnswer
-              ? 'Customer said YES — click YES (PRINT) on the monitor (DECLINE is greyed out).'
-              : 'Customer declined — click DECLINE on the monitor (YES is greyed out).';
-            renderTwoChoiceRoulette(
-              optsEl,
-              f,
-              `Customer: "Yes, I agree to the terms." → Click YES (PRINT) on screen`,
-              `Customer: "No, I decline." → Click DECLINE on screen`
-            );
+            hintEl.textContent = `Active: ${cust.name}${queueNote}. Ask whether they are a member first.`;
+          } else if (!f.askedDetails) {
+            speechEl.textContent = f.isMember
+              ? `"Yes, I’m a registered member here."`
+              : `"No, I’m not a member—I’ve only played as a guest."`;
+            options.push({
+              label: f.isMember
+                ? `"No problem. Could you confirm your username and date of birth for me?"`
+                : `"No problem. Could I take your full name, date of birth, phone number, and email?"`,
+              fn: () => { staffRequestSelfExcludeDetails(cust.id); }
+            });
+            hintEl.textContent = 'Details auto-fill into the Self-Exclude tab on the monitor.';
+          } else if (!f.askedDuration) {
+            speechEl.textContent = f.isMember
+              ? `"Sure—my username is ${f.username} and my date of birth is ${f.dob}."`
+              : `"Sure—I'm ${f.name}, DOB ${f.dob}, phone ${maskPhoneLastThree(f.phone)}, email ${f.email}."`;
+            options.push({
+              label: `"Thank you. How long would you like the self-exclusion to last—6 months, 1 year, 5 years, or indefinite?"`,
+              fn: () => { staffAskExclusionDuration(cust.id); }
+            });
+            hintEl.textContent = 'Ask the customer how long they want to self-exclude for.';
+          } else if (!f.termsShown) {
+            speechEl.textContent = `"Let’s make it ${f.duration}, please."`;
+            hintEl.textContent = 'Turn to the monitor and click SELF-EXCLUDE to bring up T&Cs.';
+          } else if (f.agreedTerms === null) {
+            if (!f.deciding && f.customerAnswer === null) {
+              speechEl.textContent = `"I can see the self-exclusion terms for ${f.duration} on the screen."`;
+              options.push({
+                label: `"Please read through the terms and conditions. Do you agree to proceed?"`,
+                fn: () => { startCustomerYesNoRoulette(f); }
+              });
+              hintEl.textContent = 'Ask the customer—they will weigh up Yes or Decline on the panel.';
+            } else if (f.deciding) {
+              useCustomRouletteDom = true;
+              speechEl.textContent = `"Hmm... let me think about those ${f.duration} terms..."`;
+              hintEl.textContent = 'Customer is weighing up Yes or Decline...';
+              renderTwoChoiceRoulette(
+                optsEl,
+                f,
+                `Customer: "Yes, I agree to the terms." → Click YES (PRINT) on screen`,
+                `Customer: "No, I decline." → Click DECLINE on screen`
+              );
+            } else {
+              useCustomRouletteDom = true;
+              speechEl.textContent = f.customerAnswer
+                ? `"Yes, I agree to the terms."`
+                : `"No, I decline."`;
+              hintEl.textContent = f.customerAnswer
+                ? 'Customer said YES — click YES (PRINT) on the monitor (DECLINE is greyed out).'
+                : 'Customer declined — click DECLINE on the monitor (triggers 24h cooling-off lock).';
+              renderTwoChoiceRoulette(
+                optsEl,
+                f,
+                `Customer: "Yes, I agree to the terms." → Click YES (PRINT) on screen`,
+                `Customer: "No, I decline." → Click DECLINE on screen`
+              );
+            }
           }
         }
       } else if (cust.lockedRequest === 'Member Registration') {
@@ -5626,7 +5821,7 @@
               greenHighlight: true,
               fn: () => { startCustomerYesNoRoulette(r); }
             });
-            hintEl.textContent = 'Offer guest check-in instead—self-exclusion DB is checked automatically if they agree.';
+            hintEl.textContent = 'Offer guest check-in instead—self-exclusion & 24h cooling-off DB are checked if they agree.';
           } else if (r.deciding) {
             useCustomRouletteDom = true;
             speechEl.textContent = `"Hmm... checking in as a guest instead..."`;
@@ -5643,12 +5838,12 @@
               ? `"Yes, I'll check in as a guest instead."`
               : `"No thanks, I'll head off."`;
             hintEl.textContent = r.customerAnswer
-              ? 'Customer chose Guest Check-In — click option 1 to check self-exclusion DB & switch to Check In.'
+              ? 'Customer chose Guest Check-In — click option 1 to check DB & switch to Guest Check-In.'
               : 'Customer declined guest check-in — click option 2 to let them leave.';
             renderTwoChoiceRoulette(
               optsEl,
               r,
-              `Customer: "Yes, I'll check in as a guest instead." → Check Self-Exclusion DB & Switch to Guest Check-In`,
+              `Customer: "Yes, I'll check in as a guest instead." → Check DB & Switch to Guest Check-In`,
               `Customer: "No thanks, I'll head off." → Leave Venue`,
               (pickedYes) => resolveGuestCheckInFallback(pickedYes)
             );
@@ -5951,12 +6146,14 @@
       cust.requestTriggered = false;
       cust.lockedRequest = null;
       cust.forcedCategory = 'eVoucher Payout';
+      cust.queueJoinedAt = 0;
+      cust.atDeskFront = false;
       cust.holdingSlip = true;
       cust.stage = 'toDeskAisle';
 
       logStaffNotification(
         `£100 WIN & £200 EVOUCHER CASHED OUT (TERMINAL #${termStr})`,
-        `${cust.name} won £100.00 on Terminal #${termStr}, cashed out a £200.00 eVoucher at ${cashoutTime}, and is walking back to Reception with the eVoucher & physical bank card!`,
+        `${cust.name} won £100.00 on Terminal #${termStr}, cashed out a £200.00 eVoucher at ${cashoutTime}, and is heading to the back of the reception queue to cash out £200.00 to card!`,
         'green'
       );
       updateHud();
@@ -6011,7 +6208,9 @@
           shouldWalk = true;
           if (Math.hypot(tx - grp.position.x, tz - grp.position.z) < 0.3) {
             c.stage = 'deskQueue';
+            c.queueJoinedAt = performance.now();
             c.atDeskFront = false;
+            updateHud();
           }
         } else if (c.stage === 'toKiosk') {
           const kIdx = Math.max(0, kioskQueue.indexOf(c));
@@ -6032,6 +6231,11 @@
           grp.rotation.y = 0;
           c.timer -= dt;
           if (c.timer <= 0) {
+            const coolHit = findCoolingOffMatch({ profile: c.profile });
+            if (coolHit) {
+              blockDueToCoolingOff(c, coolHit, 'Kiosk Guest Check-In');
+              continue;
+            }
             const excludedHit = findSelfExclusionMatch({ profile: c.profile });
             if (excludedHit) {
               blockGuestCheckInDueToExclusion(c, excludedHit, 'Kiosk Guest Check-In');
@@ -6042,7 +6246,7 @@
             c.stage = 'toSlot';
             syncPrinterAndSlipVisuals();
             refreshKioskScreens();
-            logStaffNotification('ANONYMOUS KIOSK CHECK-IN', `Self-exclusion DB clear • Guest checked in at kiosk (no name collected) & printed PIN ${c.pin} for Slot #0${c.slotNumber}.`, 'info');
+            logStaffNotification('ANONYMOUS KIOSK CHECK-IN', `Self-exclusion & 24h cooling-off DB clear • Guest checked in at kiosk (no name collected) & printed PIN ${c.pin} for Slot #0${c.slotNumber}.`, 'info');
           }
         } else if (c.stage === 'toMobileSpot') {
           tx = -1.6;
@@ -6061,6 +6265,9 @@
             logStaffNotification('MOBILE MEMBER CHECK-IN', `${c.name} (member) completed mobile check-in with PIN ${c.pin} for Slot #0${c.slotNumber}.`, 'info');
           }
         } else if (c.stage === 'deskQueue') {
+          if (!c.queueJoinedAt) {
+            c.queueJoinedAt = performance.now();
+          }
           const isLead = activeDesk && activeDesk.id === c.id;
           const qIndex = isLead ? 0 : Math.max(1, deskQueue.indexOf(c));
           const deskFrontX = REC_X - 1.55;
@@ -6143,7 +6350,7 @@
           c.timer -= dt;
           if (c.timer <= 0) {
             c.stage = 'playing';
-            c.timer = c.willPlayWinAndReturnEvoucher ? 5.5 : (c.willSwapAfterUnlock ? 3.2 : 42.0);
+            c.timer = c.willPlayWinAndReturnEvoucher ? 20.0 : (c.willSwapAfterUnlock ? 3.2 : 42.0);
           }
         } else if (c.stage === 'playing') {
           grp.position.x = slotInfo.seatX;
@@ -6584,12 +6791,10 @@
       state.floorSpawnTimer = 7.5;
       updateHud();
 
-      // Route A: Nadia Patel arrives to register at Reception, then asks to deposit £100 via Chip & PIN, plays Slot #02, wins £100, cashes out £200 eVoucher, and returns!
       spawnTimeouts.push(setTimeout(() => {
         spawnCustomer('desk', 'Member Registration', PERSON_PROFILES.nadia, { preferredSlot: 2 });
       }, 350));
 
-      // Route B: Kalean Vex (existing reception-acquired member) arrives to check in & deposit £100 via Chip & PIN, plays Slot #03, wins £100, cashes out £200 eVoucher, and returns!
       spawnTimeouts.push(setTimeout(() => {
         spawnCustomer('desk', 'Member Check-In & Top-Up', PERSON_PROFILES.kalean, { preferredSlot: 3 });
       }, 1550));
