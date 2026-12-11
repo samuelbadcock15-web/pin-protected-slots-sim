@@ -68,6 +68,155 @@
     }
 
     /* ==========================================================================
+1B. SCREEN SAVER & FAQS INFO MODAL
+       ========================================================================== */
+    .screensaver-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: radial-gradient(circle at 50% 35%, rgba(245, 158, 11, 0.14), rgba(4, 7, 17, 0.96) 70%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    .screensaver-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .screensaver-card {
+      width: min(460px, 94vw);
+      background: rgba(9, 14, 26, 0.92);
+      border: 1.5px solid rgba(245, 158, 11, 0.55);
+      border-radius: 22px;
+      padding: 34px 28px;
+      text-align: center;
+      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.85), inset 0 0 32px rgba(245, 158, 11, 0.08);
+      animation: ssFloat 5.5s ease-in-out infinite;
+    }
+
+    @keyframes ssFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .screensaver-brand {
+      font-size: clamp(1.55rem, 4vw, 2.15rem);
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      color: #fde68a;
+      text-shadow: 0 0 24px rgba(245, 158, 11, 0.38);
+      margin-bottom: 26px;
+    }
+
+    .screensaver-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .ss-btn {
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .ss-btn:active {
+      transform: scale(0.98);
+    }
+
+    .ss-btn-customer {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
+
+    .ss-btn-customer:hover {
+      border-color: var(--cyan);
+      background: rgba(14, 116, 144, 0.24);
+    }
+
+    .ss-btn-staff {
+      background: linear-gradient(135deg, var(--amber), #d97706);
+      border: none;
+      color: #1c1002;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.3);
+    }
+
+    .ss-btn-staff:hover {
+      filter: brightness(1.06);
+    }
+
+    .ss-btn-faqs {
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+    }
+
+    .ss-btn-faqs:hover {
+      border-color: var(--amber);
+      color: #fde68a;
+    }
+
+    .faqs-info-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: rgba(3, 7, 18, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .faqs-info-modal.open {
+      display: flex;
+    }
+
+    .faqs-info-window {
+      width: min(640px, 95vw);
+      min-height: 360px;
+      background: #070d19;
+      border: 1.5px solid rgba(245, 158, 11, 0.55);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.9);
+    }
+
+    .faqs-info-header {
+      background: #0b1426;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #1e293b;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #fde68a;
+    }
+
+    .faqs-info-body {
+      flex: 1;
+      padding: 20px;
+      background: #070d19;
+    }
+
+    /* ==========================================================================
 2. TOP HUD BAR (QUICK GLANCE: MONITOR <-> CUSTOMER)
        ========================================================================== */
     .hud-top {
@@ -542,6 +691,29 @@
 </head>
 <body>
 
+  <!-- SCREEN SAVER OVERLAY -->
+  <div class="screensaver-overlay" id="screenSaverOverlay">
+    <div class="screensaver-card">
+      <div class="screensaver-brand">Pin-Protected Slots™</div>
+      <div class="screensaver-actions">
+        <button class="ss-btn ss-btn-customer" id="customerModeBtn" type="button">Customer Mode</button>
+        <button class="ss-btn ss-btn-staff" id="staffModeBtn" type="button" onclick="enterStaffMode()">Staff Mode</button>
+        <button class="ss-btn ss-btn-faqs" id="faqsModeBtn" type="button" onclick="openFaqsModal()">FAQs</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAQS INFO PAGE MODAL (BLANK FOR NOW, CLOSE WITH X) -->
+  <div class="faqs-info-modal" id="faqsInfoModal">
+    <div class="faqs-info-window">
+      <div class="faqs-info-header">
+        <span>FAQs</span>
+        <button class="rpg-mini-btn" type="button" onclick="closeFaqsModal()">✕</button>
+      </div>
+      <div class="faqs-info-body" id="faqsInfoBody"></div>
+    </div>
+  </div>
+
   <!-- CAMERA FLASH OVERLAY -->
   <div class="camera-flash-overlay" id="cameraFlashOverlay"></div>
 
@@ -620,6 +792,24 @@
   </div>
 
   <script>
+    function enterStaffMode() {
+      const ss = document.getElementById('screenSaverOverlay');
+      if (ss) ss.classList.add('hidden');
+      if (typeof sfxClick === 'function') sfxClick();
+    }
+
+    function openFaqsModal() {
+      const m = document.getElementById('faqsInfoModal');
+      if (m) m.classList.add('open');
+      if (typeof sfxClick === 'function') sfxClick();
+    }
+
+    function closeFaqsModal() {
+      const m = document.getElementById('faqsInfoModal');
+      if (m) m.classList.remove('open');
+      if (typeof sfxClick === 'function') sfxClick();
+    }
+
     /* ==========================================================================
 1. WEB AUDIO API SYNTHESIZER
        ========================================================================== */
@@ -888,6 +1078,23 @@
       return String(str || '').replace(/\D+/g, '');
     }
 
+    function computeExcludedUntilText(durationStr) {
+      const d = new Date(2026, 11, 11);
+      const norm = String(durationStr || '').toLowerCase();
+      if (norm.includes('24')) {
+        d.setDate(d.getDate() + 1);
+      } else if (norm.includes('6 month')) {
+        d.setMonth(d.getMonth() + 6);
+      } else if (norm.includes('5 year')) {
+        d.setFullYear(d.getFullYear() + 5);
+      } else if (norm.includes('indef')) {
+        return 'an indefinite period';
+      } else {
+        d.setFullYear(d.getFullYear() + 1);
+      }
+      return d.toLocaleDateString('en-GB');
+    }
+
     function findSelfExclusionMatch({ name = '', email = '', phone = '', dob = '', profile = null }) {
       const nName = String(name || profile?.name || '').trim().toLowerCase();
       const nEmail = String(email || profile?.email || '').trim().toLowerCase();
@@ -1018,6 +1225,7 @@
           phone: '07700 900112',
           email: 'liam.brooks@example.co.uk',
           duration: '1 year',
+          excludedUntil: '11/12/2027',
           channel: 'Mobile Phone',
           staffName: null,
           loggedAt: '09:15:02',
@@ -1096,6 +1304,15 @@
         phone: '',
         conflictFound: false,
         conflictReason: '',
+        askedIdAfterConflict: false,
+        idRouletteRunning: false,
+        idRouletteIndex: 0,
+        idRouletteTicksLeft: 0,
+        idRouletteTimer: 0,
+        hasPhotoId: null,
+        idPlacedOnDesk: false,
+        excludedUntilLabel: '',
+        conflictResolved: false,
         termsShown: false,
         deciding: false,
         decideIndex: 0,
@@ -1172,6 +1389,9 @@
         memberName: ''
       };
       refreshChipPinScreen();
+      if (typeof deskIdCardMesh !== 'undefined') {
+        deskIdCardMesh.visible = false;
+      }
       state.staffCheckModalStep = 'intro';
       state.pcActiveTab = 'checkin';
       state.inspectedCustomerId = null;
@@ -1234,7 +1454,7 @@
           time: nowTime(),
           kind: 'Staff Notification',
           tag: 'PENUMBRA OS',
-          msg: 'Chip & PIN terminal online • FIFO desk queue, 24h cooling-off lock, & £200 eVoucher card payout flow active.',
+          msg: 'Chip & PIN terminal online • FIFO desk queue, 24h cooling-off lock, & self-exclusion ID roulette active.',
           level: 'green'
         }
       ]
@@ -1279,7 +1499,6 @@
       return state.pendingSlotTasks.filter(t => !t.resolved);
     }
 
-    // Strict FIFO queue order so returning customers always join the back of the line
     function getDeskQueueCustomers() {
       return state.floorCustomers
         .filter(c => c.stage === 'deskQueue' && !c.requestFulfilled)
@@ -2431,7 +2650,7 @@
           ctx.fillStyle = '#fca5a5';
           ctx.font = 'bold 17px monospace';
           ctx.textAlign = 'left';
-          ctx.fillText(`${item.name} (${item.username}) • ${item.duration}`, bodyX + 90, ry + 30);
+          ctx.fillText(`${item.name} (${item.username}) • ${item.duration} (Until ${item.excludedUntil || '11/12/2027'})`, bodyX + 90, ry + 30);
 
           ctx.fillStyle = '#fde68a';
           ctx.font = 'bold 14px monospace';
@@ -2559,7 +2778,13 @@
           ctx.fillText(r.conflictReason, bodyX + 106, photoBoxY + 60);
           ctx.fillStyle = '#94a3b8';
           ctx.font = '13px monospace';
-          ctx.fillText(`${r.capturedProfile.eyeLabel} • ${r.capturedProfile.markLabel}`, bodyX + 106, photoBoxY + 83);
+          ctx.fillText(
+            r.conflictFound
+              ? `Excluded / Locked Until: ${r.excludedUntilLabel}`
+              : `${r.capturedProfile.eyeLabel} • ${r.capturedProfile.markLabel}`,
+            bodyX + 106,
+            photoBoxY + 83
+          );
         } else {
           ctx.textAlign = 'center';
           ctx.fillStyle = '#94a3b8';
@@ -2574,12 +2799,14 @@
           bodyY + 272,
           bodyW,
           44,
-          r.termsShown
-            ? '📜 MEMBERSHIP TERMS & CONDITIONS SHOWN BELOW'
-            : (canShowTerms ? '📜 SHOW MEMBERSHIP TERMS & CONDITIONS' : '🔒 SHOW TERMS & CONDITIONS (COMPLETE DETAILS & PHOTO CHECK)'),
-          r.termsShown ? '#1e293b' : (canShowTerms ? '#0284c7' : '#1b2232'),
-          r.termsShown ? '#fde68a' : (canShowTerms ? '#ffffff' : '#64748b'),
-          r.termsShown ? '#f59e0b' : (canShowTerms ? '#38bdf8' : '#283548'),
+          r.conflictFound
+            ? `⛔ BLOCKED (${r.excludedUntilLabel}) — EXPLAIN & ASK FOR PHOTO ID`
+            : (r.termsShown
+                ? '📜 MEMBERSHIP TERMS & CONDITIONS SHOWN BELOW'
+                : (canShowTerms ? '📜 SHOW MEMBERSHIP TERMS & CONDITIONS' : '🔒 SHOW TERMS & CONDITIONS (COMPLETE DETAILS & PHOTO CHECK)')),
+          r.conflictFound ? '#450a0a' : (r.termsShown ? '#1e293b' : (canShowTerms ? '#0284c7' : '#1b2232')),
+          r.conflictFound ? '#fca5a5' : (r.termsShown ? '#fde68a' : (canShowTerms ? '#ffffff' : '#64748b')),
+          r.conflictFound ? '#ef4444' : (r.termsShown ? '#f59e0b' : (canShowTerms ? '#38bdf8' : '#283548')),
           'regShowTerms',
           null,
           canShowTerms ? 17 : 15,
@@ -3586,7 +3813,7 @@ function handle3dPcMonitorTap(hit) {
     scene.add(doorRight);
 
     /* ==========================================================================
-       RECEPTION DESK ASSEMBLY — PC MONITOR, PRINTER & CHIP & PIN TERMINAL
+       RECEPTION DESK ASSEMBLY — PC MONITOR, PRINTER, PHOTO ID & CHIP & PIN TERMINAL
        ========================================================================== */
     const REC_X = 7.2;
     const REC_Z = -9.2;
@@ -3660,6 +3887,15 @@ function handle3dPcMonitorTap(hit) {
 
     registerInteractable(pcScreen, { interactType: 'pcDesktop' });
     registerInteractable(pcBezel, { interactType: 'pcDesktop' });
+
+    // Customer Photo ID placed on the reception desk when they have ID (visual only, no need to touch)
+    const deskIdCardMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.34, 0.014, 0.22),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    deskIdCardMesh.position.set(0.76, 1.377, 0.42);
+    deskIdCardMesh.visible = false;
+    deskGroup.add(deskIdCardMesh);
 
     // 3D CHIP & PIN MACHINE ON THE RECEPTION DESK COUNTER
     const chipPinCanvas = document.createElement('canvas');
@@ -4473,7 +4709,6 @@ function handle3dPcMonitorTap(hit) {
       updateHud();
     }
 
-    // Lands cleanly on forcedCategory (including 'eVoucher Payout') without looping forever
     function updateCustomerRequestCycling(cust, dt) {
       if (!cust || cust.stage !== 'deskQueue' || !cust.atDeskFront || !cust.requestTriggered || cust.requestFulfilled) return;
       const activeDesk = getActiveDeskCustomer();
@@ -4636,6 +4871,61 @@ function handle3dPcMonitorTap(hit) {
           drawReceptionPcScreen();
         }
       });
+    }
+
+    function startRegistrationIdRoulette(custId) {
+      const r = state.memberRegFlow;
+      sfxClick();
+      r.customerId = custId;
+      r.askedIdAfterConflict = true;
+      r.idRouletteRunning = true;
+      r.hasPhotoId = null;
+      r.idPlacedOnDesk = false;
+      r.idRouletteIndex = 0;
+      r.idRouletteTicksLeft = 7 + Math.floor(Math.random() * 6);
+      r.idRouletteTimer = 0.12;
+      syncPrinterAndSlipVisuals();
+      syncRpgDialogueDom();
+    }
+
+    function updateRegistrationIdRoulette(dt) {
+      const r = state.memberRegFlow;
+      if (!r || !r.idRouletteRunning) return;
+      r.idRouletteTimer -= dt;
+      if (r.idRouletteTimer > 0) return;
+
+      r.idRouletteTimer = 0.125;
+      r.idRouletteTicksLeft--;
+      sfxClick();
+
+      if (r.idRouletteTicksLeft > 0) {
+        r.idRouletteIndex = r.idRouletteIndex === 0 ? 1 : 0;
+        syncRpgDialogueDom();
+      } else {
+        const landedYes = Math.random() < 0.5;
+        r.idRouletteRunning = false;
+        r.hasPhotoId = landedYes;
+        r.idRouletteIndex = landedYes ? 0 : 1;
+        r.idPlacedOnDesk = landedYes;
+        sfxSuccess();
+
+        const who = r.name || 'Customer';
+        if (landedYes) {
+          logStaffNotification(
+            'PHOTO ID PLACED ON DESK',
+            `${who} answered YES to having ID and placed it on the reception desk (visible on counter — no need to touch it).`,
+            'amber'
+          );
+        } else {
+          logStaffNotification(
+            'NO PHOTO ID TODAY',
+            `${who} answered NO to having photo ID today.`,
+            'red'
+          );
+        }
+        syncPrinterAndSlipVisuals();
+        syncRpgDialogueDom();
+      }
     }
 
     function advanceDeskQueueIfNeeded(finishedCustId, reason = 'Customer cleared desk') {
@@ -4880,6 +5170,7 @@ function handle3dPcMonitorTap(hit) {
         sfxSuccess();
         f.agreementPrinted = true;
         const entryName = f.name || f.username || (cust ? cust.name : 'Customer');
+        const durLabel = f.duration || '1 year';
         state.selfExcludedCustomers.unshift({
           id: 'ex_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
           name: entryName,
@@ -4887,7 +5178,8 @@ function handle3dPcMonitorTap(hit) {
           dob: f.dob || '14/08/1994',
           phone: f.phone || '07700 900000',
           email: f.email || 'excluded@example.co.uk',
-          duration: f.duration || '1 year',
+          duration: durLabel,
+          excludedUntil: computeExcludedUntilText(durLabel),
           channel: 'Reception Desk',
           staffName: STAFF_NAME,
           loggedAt: nowTime(),
@@ -4895,7 +5187,7 @@ function handle3dPcMonitorTap(hit) {
           unscrambling: false,
           profile: cust ? { ...cust.profile } : { ...PERSON_PROFILES.kalean }
         });
-        logStaffNotification('EXCLUSION AGREEMENT PRINTED', `${entryName} agreed (${f.duration || '1 year'}) via Reception Desk • Staff Member: ${STAFF_NAME}. Printed agreement & added to Self-Excluded.`, 'green');
+        logStaffNotification('EXCLUSION AGREEMENT PRINTED', `${entryName} agreed (${durLabel}) via Reception Desk • Staff Member: ${STAFF_NAME}. Printed agreement & added to Self-Excluded.`, 'green');
         if (cust) {
           cust.requestFulfilled = true;
           cust.atDeskFront = false;
@@ -4948,6 +5240,12 @@ function handle3dPcMonitorTap(hit) {
         state.floorCustomers[0];
       r.capturedProfile = activeCust ? { ...activeCust.profile } : { ...PERSON_PROFILES.nadia };
       r.photoTaken = true;
+      r.askedIdAfterConflict = false;
+      r.idRouletteRunning = false;
+      r.hasPhotoId = null;
+      r.idPlacedOnDesk = false;
+      r.excludedUntilLabel = '';
+      r.conflictResolved = false;
 
       const coolMatch = findCoolingOffMatch({
         name: r.name,
@@ -4969,21 +5267,66 @@ function handle3dPcMonitorTap(hit) {
 
       if (coolMatch) {
         r.conflictFound = true;
+        r.excludedUntilLabel = `24 hours (${coolMatch.expiresAt})`;
         r.conflictReason = `24-Hour Cooling-Off Lock active until ${coolMatch.expiresAt} (declined self-exclusion T&Cs).`;
         logStaffNotification('REGISTRATION BLOCKED (24H COOL-OFF)', r.conflictReason, 'red');
+        if (r.customerId) state.inspectedCustomerId = r.customerId;
       } else if (excludedMatch) {
         r.conflictFound = true;
-        r.conflictReason = `Prior Self-Exclusion found for ${r.name} (${excludedMatch.duration}).`;
+        r.excludedUntilLabel = excludedMatch.excludedUntil || computeExcludedUntilText(excludedMatch.duration);
+        r.conflictReason = `Prior Self-Exclusion found for ${r.name} (${excludedMatch.duration} — until ${r.excludedUntilLabel}).`;
         logStaffNotification('REGISTRATION BLOCKED (SELF-EXCLUDED)', r.conflictReason, 'red');
+        if (r.customerId) state.inspectedCustomerId = r.customerId;
       } else if (existingMember) {
         r.conflictFound = true;
+        r.excludedUntilLabel = 'existing account on file';
         r.conflictReason = `Existing member account found (${existingMember.memberNumber}).`;
         logStaffNotification('EXISTING ACCOUNT FOUND', r.conflictReason, 'amber');
+        if (r.customerId) state.inspectedCustomerId = r.customerId;
       } else {
         r.conflictFound = false;
         r.conflictReason = 'Clear: no 24h cooling-off lock, no self-exclusion & no existing account found.';
         logStaffNotification('MEMBER PHOTO & SYSTEM CHECK CLEAR', `${r.name}: face captured on screen & clear to show Membership Terms.`, 'green');
       }
+    }
+
+    function resolveRegistrationConflictWithId(custId, hasPhotoId) {
+      const cust = state.floorCustomers.find(c => c.id === custId);
+      const r = state.memberRegFlow;
+      r.conflictResolved = true;
+
+      const who = r.name || cust?.name || 'Customer';
+      const untilTxt = r.excludedUntilLabel || '11/12/2027';
+
+      if (hasPhotoId) {
+        sfxClick();
+        logStaffNotification(
+          'STILL EXCLUDED — ID CHECKED ON DESK',
+          `Looked at ID on desk for ${who}; told them: "Sorry sir, you are still excluded until ${untilTxt}."`,
+          'red'
+        );
+      } else {
+        sfxBlocked();
+        logStaffNotification(
+          'NO ID — CANNOT ASSIST FURTHER',
+          `${who} had no photo ID today; told them: "Sorry sir, but without any ID, I cannot assist you further. I am sorry."`,
+          'amber'
+        );
+      }
+
+      r.idPlacedOnDesk = false;
+      syncPrinterAndSlipVisuals();
+
+      if (cust) {
+        cust.requestFulfilled = true;
+        cust.atDeskFront = false;
+        cust.stage = 'leaving';
+        releaseSlotForCustomer(cust.id, cust.slotNumber);
+        advanceDeskQueueIfNeeded(cust.id, `${who} registration blocked — self-exclusion match`);
+      } else {
+        returnPenumbraOsToNormalScreen('Registration blocked — self-exclusion match');
+      }
+      updateHud();
     }
 
     function promptMemberRegDetailsDialogueIfNeeded() {
@@ -5034,6 +5377,14 @@ function handle3dPcMonitorTap(hit) {
       r.phone = '';
       r.photoTaken = false;
       r.capturedProfile = null;
+      r.conflictFound = false;
+      r.conflictReason = '';
+      r.askedIdAfterConflict = false;
+      r.idRouletteRunning = false;
+      r.hasPhotoId = null;
+      r.idPlacedOnDesk = false;
+      r.excludedUntilLabel = '';
+      r.conflictResolved = false;
       r.termsShown = false;
       r.deciding = false;
       r.customerAnswer = null;
@@ -5370,6 +5721,7 @@ function handle3dPcMonitorTap(hit) {
         (state.selfExcludeFlow.agreementPrinted && !state.selfExcludeFlow.agreementCollected);
 
       printedSlipMesh.visible = Boolean(hasSlipAtPrinter);
+      deskIdCardMesh.visible = Boolean(state.memberRegFlow && state.memberRegFlow.idPlacedOnDesk);
 
       state.floorCustomers.forEach(c => {
         c.rig.heldSlip.visible = Boolean(c.holdingSlip);
@@ -5741,9 +6093,11 @@ function handle3dPcMonitorTap(hit) {
         }
       } else if (cust.lockedRequest === 'Member Registration') {
         const r = state.memberRegFlow;
-        reqTag.textContent = r.createdMember
-          ? `ROUTE A: ACCOUNT CREATED -> £100.00 CARD DEPOSIT${queueNote}`
-          : `MEMBER REGISTRATION${queueNote}`;
+        reqTag.textContent = r.conflictFound
+          ? `BLOCKED // EXCLUSION MATCH & ID CHECK${queueNote}`
+          : (r.createdMember
+              ? `ROUTE A: ACCOUNT CREATED -> £100.00 CARD DEPOSIT${queueNote}`
+              : `MEMBER REGISTRATION${queueNote}`);
 
         if (!r.askedDetails) {
           speechEl.textContent = `"Hi there, I’d like to sign up for a full membership account today."`;
@@ -5763,6 +6117,59 @@ function handle3dPcMonitorTap(hit) {
         } else if (!r.photoTaken) {
           speechEl.textContent = `"I'm ${r.name}, born ${r.dob}, tel ${maskPhoneLastThree(r.phone)}, email ${r.email}."`;
           hintEl.textContent = 'Details populated on New Reg — click TAKE PICTURE & CHECK SYSTEM to put face on screen.';
+        } else if (r.conflictFound) {
+          const untilTxt = r.excludedUntilLabel || '11/12/2027';
+          if (!r.askedIdAfterConflict) {
+            speechEl.textContent = `"I'm ${r.name}, born ${r.dob}, tel ${maskPhoneLastThree(r.phone)}, email ${r.email}."`;
+            options.push({
+              label: `"I can see a match on the system showing you as self-excluded—do you have any photo ID on you?"`,
+              greenHighlight: true,
+              fn: () => startRegistrationIdRoulette(cust.id)
+            });
+            hintEl.textContent = `Explain the self-exclusion match and ask if they have ID (runs Yes/No roulette).`;
+          } else if (r.idRouletteRunning) {
+            useCustomRouletteDom = true;
+            speechEl.textContent = `"Hmm... let me check if I've got photo ID on me today..."`;
+            hintEl.textContent = 'Customer is checking whether they have photo ID (Yes / No)...';
+            renderTwoChoiceRoulette(
+              optsEl,
+              { deciding: true, decideIndex: r.idRouletteIndex, customerAnswer: null },
+              `Yes — I have photo ID on me (places ID on desk)`,
+              `No — I don't have any photo ID today`
+            );
+          } else if (r.hasPhotoId === true) {
+            useCustomRouletteDom = true;
+            speechEl.textContent = `"Yes, I do—here's my photo ID right on the desk."`;
+            hintEl.textContent = `ID is on the desk (no need to touch it) — explain they are still excluded until ${untilTxt}.`;
+            renderTwoChoiceRoulette(
+              optsEl,
+              { deciding: false, decideIndex: 0, customerAnswer: true },
+              `Yes — I have photo ID on me (places ID on desk)`,
+              `No — I don't have any photo ID today`
+            );
+            const replyBtn = document.createElement('button');
+            replyBtn.className = 'rpg-option-btn green-highlight';
+            replyBtn.innerHTML = `<span class="rpg-option-key">2</span><span>"Sorry sir, you are still excluded until ${escapeHtml(untilTxt)}."</span>`;
+            replyBtn.onclick = () => resolveRegistrationConflictWithId(cust.id, true);
+            optsEl.appendChild(replyBtn);
+            currentRpgOptionHandlers.push(() => resolveRegistrationConflictWithId(cust.id, true));
+          } else {
+            useCustomRouletteDom = true;
+            speechEl.textContent = `"No, I don't have any photo ID on me today."`;
+            hintEl.textContent = `No ID — let them know you cannot assist further without ID.`;
+            renderTwoChoiceRoulette(
+              optsEl,
+              { deciding: false, decideIndex: 1, customerAnswer: false },
+              `Yes — I have photo ID on me (places ID on desk)`,
+              `No — I don't have any photo ID today`
+            );
+            const replyBtn = document.createElement('button');
+            replyBtn.className = 'rpg-option-btn green-highlight';
+            replyBtn.innerHTML = `<span class="rpg-option-key">2</span><span>"Sorry sir, but without any ID, I cannot assist you further. I am sorry."</span>`;
+            replyBtn.onclick = () => resolveRegistrationConflictWithId(cust.id, false);
+            optsEl.appendChild(replyBtn);
+            currentRpgOptionHandlers.push(() => resolveRegistrationConflictWithId(cust.id, false));
+          }
         } else if (!r.termsShown) {
           speechEl.textContent = `"I'm ${r.name}, born ${r.dob}, tel ${maskPhoneLastThree(r.phone)}, email ${r.email}."`;
           hintEl.textContent = 'Photo & system check on screen — click SHOW MEMBERSHIP TERMS & CONDITIONS on the monitor.';
@@ -5796,7 +6203,7 @@ function handle3dPcMonitorTap(hit) {
               optsEl,
               r,
               `Customer: "Yes, I accept the terms and conditions." → Click ACCEPT & CREATE on screen`,
-              `Customer: "No thanks, I decline the terms." → Click DECLINE on screen`
+              `Customer: "No thanks, I decline the terms and conditions." → Click DECLINE on screen`
             );
           }
         } else if (r.createdMember) {
@@ -6817,6 +7224,7 @@ function handle3dPcMonitorTap(hit) {
 
       updateGuestPhotoBurst(dt);
       updateCustomerYesNoRoulette(dt);
+      updateRegistrationIdRoulette(dt);
       updateMemberRegReplySequence(dt);
       updateMemberRegPhotoBurst(dt);
 
