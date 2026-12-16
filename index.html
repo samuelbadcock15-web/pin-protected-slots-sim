@@ -68,155 +68,6 @@
     }
 
     /* ==========================================================================
-1B. SCREEN SAVER & FAQS INFO MODAL
-       ========================================================================== */
-    .screensaver-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 80;
-      background: radial-gradient(circle at 50% 35%, rgba(245, 158, 11, 0.14), rgba(4, 7, 17, 0.96) 70%);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      transition: opacity 0.35s ease, visibility 0.35s ease;
-    }
-
-    .screensaver-overlay.hidden {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-
-    .screensaver-card {
-      width: min(460px, 94vw);
-      background: rgba(9, 14, 26, 0.92);
-      border: 1.5px solid rgba(245, 158, 11, 0.55);
-      border-radius: 22px;
-      padding: 34px 28px;
-      text-align: center;
-      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.85), inset 0 0 32px rgba(245, 158, 11, 0.08);
-      animation: ssFloat 5.5s ease-in-out infinite;
-    }
-
-    @keyframes ssFloat {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-7px); }
-    }
-
-    .screensaver-brand {
-      font-size: clamp(1.55rem, 4vw, 2.15rem);
-      font-weight: 900;
-      letter-spacing: 0.03em;
-      color: #fde68a;
-      text-shadow: 0 0 24px rgba(245, 158, 11, 0.38);
-      margin-bottom: 26px;
-    }
-
-    .screensaver-actions {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .ss-btn {
-      width: 100%;
-      padding: 13px 18px;
-      border-radius: 12px;
-      font-size: 0.92rem;
-      font-weight: 800;
-      letter-spacing: 0.03em;
-      cursor: pointer;
-      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
-    }
-
-    .ss-btn:active {
-      transform: scale(0.98);
-    }
-
-    .ss-btn-customer {
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      color: #7dd3fc;
-    }
-
-    .ss-btn-customer:hover {
-      border-color: var(--cyan);
-      background: rgba(14, 116, 144, 0.24);
-    }
-
-    .ss-btn-staff {
-      background: linear-gradient(135deg, var(--amber), #d97706);
-      border: none;
-      color: #1c1002;
-      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.3);
-    }
-
-    .ss-btn-staff:hover {
-      filter: brightness(1.06);
-    }
-
-    .ss-btn-faqs {
-      background: rgba(30, 41, 59, 0.88);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-primary);
-    }
-
-    .ss-btn-faqs:hover {
-      border-color: var(--amber);
-      color: #fde68a;
-    }
-
-    .faqs-info-modal {
-      position: fixed;
-      inset: 0;
-      z-index: 95;
-      background: rgba(3, 7, 18, 0.82);
-      backdrop-filter: blur(8px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-    }
-
-    .faqs-info-modal.open {
-      display: flex;
-    }
-
-    .faqs-info-window {
-      width: min(640px, 95vw);
-      min-height: 360px;
-      background: #070d19;
-      border: 1.5px solid rgba(245, 158, 11, 0.55);
-      border-radius: 16px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.9);
-    }
-
-    .faqs-info-header {
-      background: #0b1426;
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid #1e293b;
-      font-family: var(--font-mono);
-      font-size: 0.84rem;
-      font-weight: 800;
-      color: #fde68a;
-    }
-
-    .faqs-info-body {
-      flex: 1;
-      padding: 20px;
-      background: #070d19;
-    }
-
-    /* ==========================================================================
 2. TOP HUD BAR (QUICK GLANCE: MONITOR <-> CUSTOMER)
        ========================================================================== */
     .hud-top {
@@ -641,7 +492,6 @@
       pointer-events: none;
     }
 
-    /* Optional PenumbraOS.exe modal overlay helper */
     .penumbra-exe-modal {
       position: fixed;
       inset: 0;
@@ -769,24 +619,6 @@
   </div>
 
   <script>
-    function enterStaffMode() {
-      const ss = document.getElementById('screenSaverOverlay');
-      if (ss) ss.classList.add('hidden');
-      if (typeof sfxClick === 'function') sfxClick();
-    }
-
-    function openFaqsModal() {
-      const m = document.getElementById('faqsInfoModal');
-      if (m) m.classList.add('open');
-      if (typeof sfxClick === 'function') sfxClick();
-    }
-
-    function closeFaqsModal() {
-      const m = document.getElementById('faqsInfoModal');
-      if (m) m.classList.remove('open');
-      if (typeof sfxClick === 'function') sfxClick();
-    }
-
     /* ==========================================================================
 1. WEB AUDIO API SYNTHESIZER
        ========================================================================== */
@@ -839,9 +671,9 @@
     }
 
     /* ==========================================================================
-2. PENUMBRA OS & STAFF SIMULATION STATE
+2. PENUMBRA OS & STAFF SIMULATION STATE (KALEAN VEX: ALL IN CAST)
        ========================================================================== */
-    const STAFF_NAME = 'Sam Badcock';
+    const STAFF_NAME = 'Kalean Vex';
     const DATE_OPENED_STR = '10/12/2026';
 
     const REQUEST_CYCLE_OPTIONS = [
@@ -875,47 +707,25 @@
     ];
 
     const PERSON_PROFILES = {
-      kalean: {
-        key: 'kalean',
-        name: 'Kalean Vex',
-        shortName: 'Kalean Vex',
-        username: 'kalean.vex',
-        memberNumber: 'MEM-412',
-        dob: '14/08/1994',
-        dobPin: '14081994',
-        phone: '07700 900412',
-        email: 'kalean.vex@viceneo.co.uk',
-        depositLimit: 'None',
-        openedVia: 'Reception',
-        staffName: 'Kalean Vex',
-        dateOpened: '10/12/2026',
-        timeOpened: '09:42:18',
-        skinHex: 0xfdba74,
-        hairHex: 0x1d4ed8,
-        eyeHex: 0x2563eb,
-        eyeLabel: 'Blue Eyes',
-        markType: 'freckles',
-        markHex: 0x9a3412,
-        markLabel: 'Amber Freckles',
-        facialHair: 'Clean-Shaven',
-        jacketHex: 0x0284c7,
-        hasCap: false
-      },
       marcus: {
         key: 'marcus',
-        name: 'Marcus Vance',
+        name: 'Det. Marcus Vance',
         shortName: 'Marcus Vance',
+        roleTag: 'COP TASKFORCE',
+        abilityName: 'SWAT Takedown & Search Warrant',
+        abilityMove: 'swatTakedown',
+        abilityLine: '"Freeze! Taskforce raid—drop the marker and show your hands!"',
         username: 'marcus.vance',
         memberNumber: 'MEM-409',
         dob: '29/03/1989',
         dobPin: '29031989',
-        phone: '07700 900409',
+        phone: '07700 900***',
         email: 'marcus.vance@viceneo.co.uk',
         depositLimit: 'None',
         openedVia: 'Reception',
         staffName: 'Kalean Vex',
         dateOpened: '10/12/2026',
-        timeOpened: '10:08:51',
+        timeOpened: '09:42:18',
         skinHex: 0x7c4a2d,
         hairHex: 0x111827,
         eyeHex: 0x15803d,
@@ -924,24 +734,29 @@
         markHex: 0x451a03,
         markLabel: 'Dark Chin Mole',
         facialHair: 'Short Stubble',
-        jacketHex: 0x10b981,
+        jacketHex: 0x1e3a8a,
+        isCopUniform: true,
         hasCap: true
       },
       viktor: {
         key: 'viktor',
         name: 'Viktor Kane',
         shortName: 'Viktor Kane',
+        roleTag: 'SYNDICATE BOSS',
+        abilityName: 'Bulkhead Lockdown',
+        abilityMove: 'bulkheadLockdown',
+        abilityLine: '"House rules just changed—bulkhead sealed, nobody leaves!"',
         username: 'viktor.kane',
         memberNumber: 'MEM-619',
         dob: '07/11/1987',
         dobPin: '07111987',
-        phone: '07700 900619',
+        phone: '07700 901***',
         email: 'viktor.kane@tartarus.co.uk',
         depositLimit: 'None',
         openedVia: 'Reception',
         staffName: 'Kalean Vex',
         dateOpened: '10/12/2026',
-        timeOpened: '10:27:09',
+        timeOpened: '10:08:51',
         skinHex: 0xfde68a,
         hairHex: 0x475569,
         eyeHex: 0x7c3aed,
@@ -957,11 +772,15 @@
         key: 'maya',
         name: 'Maya Vex',
         shortName: 'Maya Vex',
+        roleTag: 'KEY WITNESS',
+        abilityName: 'Signal Flare Dodge',
+        abilityMove: 'signalDodge',
+        abilityLine: '"You’re not cornering me that easy—watch the step!"',
         username: 'maya.vex',
         memberNumber: 'MEM-308',
         dob: '19/05/1996',
         dobPin: '19051996',
-        phone: '07700 900308',
+        phone: '07700 902***',
         email: 'maya.vex@viceneo.co.uk',
         depositLimit: 'None',
         openedVia: 'Reception',
@@ -981,13 +800,17 @@
       },
       vinny: {
         key: 'vinny',
-        name: 'Vinny Moretti',
+        name: 'Vinny "The Clock" Moretti',
         shortName: 'Vinny Moretti',
+        roleTag: 'LOAN SHARK',
+        abilityName: 'Marker Collection Spin',
+        abilityMove: 'markerSpin',
+        abilityLine: '"The clock’s ticking—eighty-five grand or the vig doubles!"',
         username: 'vinny.moretti',
         memberNumber: 'MEM-112',
         dob: '04/02/1984',
         dobPin: '04021984',
-        phone: '07700 900112',
+        phone: '07700 903***',
         email: 'vinny.moretti@mirage.co.uk',
         depositLimit: 'None',
         openedVia: 'Reception',
@@ -1007,13 +830,17 @@
       },
       dante: {
         key: 'dante',
-        name: 'Dante Mercer',
+        name: 'Dante "Jacks" Mercer',
         shortName: 'Dante Mercer',
+        roleTag: 'SAFECRACKER',
+        abilityName: 'Tartarus Tumbler Crack',
+        abilityMove: 'safeCrack',
+        abilityLine: '"Give me ten seconds on the tumblers—Tartarus vault’s open!"',
         username: 'dante.mercer',
         memberNumber: 'MEM-777',
         dob: '22/09/1990',
         dobPin: '22091990',
-        phone: '07700 900777',
+        phone: '07700 904***',
         email: 'dante.mercer@tartarus.co.uk',
         depositLimit: 'None',
         openedVia: 'Reception',
@@ -1072,8 +899,8 @@
 
     function createInitialRegisteredMembers() {
       return [
-        createMemberRecordFromProfile(PERSON_PROFILES.kalean, '09:42:18', false),
-        createMemberRecordFromProfile(PERSON_PROFILES.dave, '10:08:51', false)
+        createMemberRecordFromProfile(PERSON_PROFILES.marcus, '09:42:18', false),
+        createMemberRecordFromProfile(PERSON_PROFILES.maya, '10:08:51', false)
       ];
     }
 
@@ -1221,12 +1048,12 @@
     function createInitialExcludedRecords() {
       return [
         {
-          id: 'ex_init_liam',
-          name: 'Liam Brooks',
-          username: 'liam.brooks',
-          dob: '04/02/1991',
-          phone: '07700 900112',
-          email: 'liam.brooks@example.co.uk',
+          id: 'ex_init_vinny',
+          name: 'Vinny "The Clock" Moretti',
+          username: 'vinny.moretti',
+          dob: '04/02/1984',
+          phone: '07700 903***',
+          email: 'vinny.moretti@mirage.co.uk',
           duration: '1 year',
           excludedUntil: '11/12/2027',
           channel: 'Mobile Phone',
@@ -1235,7 +1062,7 @@
           photoRevealed: false,
           unscrambling: false,
           unscrambleTimer: 0,
-          profile: { ...PERSON_PROFILES.liam }
+          profile: { ...PERSON_PROFILES.vinny }
         }
       ];
     }
@@ -1396,6 +1223,7 @@
         deskIdCardMesh.visible = false;
       }
       state.staffCheckModalStep = 'intro';
+      state.investigatingTaskId = null;
       state.pcActiveTab = 'checkin';
       state.inspectedCustomerId = null;
       logStaffNotification('PENUMBRA OS RESET', `${reason} — returned monitor to normal Check In screen; click next customer when ready.`, 'info');
@@ -1441,6 +1269,7 @@
 
       pendingSlotTasks: [],
       staffCheckModalStep: 'intro',
+      investigatingTaskId: null,
 
       doorsOpen: true,
       doorProgress: 1,
@@ -1457,7 +1286,7 @@
           time: nowTime(),
           kind: 'Staff Notification',
           tag: 'PENUMBRA OS',
-          msg: 'Chip & PIN terminal online • FIFO desk queue, 24h cooling-off lock, & self-exclusion ID roulette active.',
+          msg: `Chip & PIN terminal online • Staff: ${STAFF_NAME} • Kalean Vex: All In cast & special ability moves active.`,
           level: 'green'
         }
       ]
@@ -1500,6 +1329,14 @@
 
     function getUnresolvedSlotTasks() {
       return state.pendingSlotTasks.filter(t => !t.resolved);
+    }
+
+    function getActiveInvestigatingTask() {
+      if (state.investigatingTaskId) {
+        const found = state.pendingSlotTasks.find(t => t.id === state.investigatingTaskId);
+        if (found) return found;
+      }
+      return state.pendingSlotTasks.find(t => !t.resolved) || state.pendingSlotTasks[0] || null;
     }
 
     function getDeskQueueCustomers() {
@@ -1816,8 +1653,7 @@
       syncRpgDialogueDom();
       syncPrinterAndSlipVisuals();
     }
-
-    /* ==========================================================================
+/* ==========================================================================
 3. THREE.JS 3D VENUE, PARK OUTSIDE, KIOSKS, COFFEE MACHINE, CHIP & PIN & SLOTS
        ========================================================================== */
     const canvas = document.getElementById('gameCanvas');
@@ -1973,6 +1809,7 @@
           markHex: specOrJacket.markHex || 0x0ea5e9,
           markLabel: specOrJacket.markLabel || 'No Mark',
           facialHair: specOrJacket.facialHair || 'None',
+          isCopUniform: Boolean(specOrJacket.isCopUniform),
           hasCap: Boolean(specOrJacket.hasCap)
         };
       }
@@ -1987,6 +1824,7 @@
         markHex: 0x9a3412,
         markLabel: 'Amber Freckles',
         facialHair: 'Clean-Shaven',
+        isCopUniform: false,
         hasCap: Boolean(hasCap)
       };
     }
@@ -2036,6 +1874,20 @@
       ctx.ellipse(cx, y + size * 0.94, size * 0.36, size * 0.28, 0, Math.PI, 0);
       ctx.fill();
 
+      if (p.isCopUniform) {
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(cx - headR * 0.45, y + size * 0.80, Math.max(2.5, headR * 0.14), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - size * 0.25, y + size * 0.72);
+        ctx.lineTo(cx, y + size * 0.92);
+        ctx.lineTo(cx + size * 0.25, y + size * 0.72);
+        ctx.stroke();
+      }
+
       ctx.fillStyle = sHex;
       ctx.fillRect(cx - headR * 0.32, headY + headR * 0.72, headR * 0.64, headR * 0.45);
       ctx.beginPath();
@@ -2048,8 +1900,12 @@
       ctx.fill();
 
       if (p.hasCap) {
-        ctx.fillStyle = '#f59e0b';
+        ctx.fillStyle = p.isCopUniform ? '#1e3a8a' : '#f59e0b';
         ctx.fillRect(cx - headR * 1.05, headY - headR * 0.78, headR * 2.1, headR * 0.32);
+        if (p.isCopUniform) {
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(cx - headR * 0.16, headY - headR * 0.74, headR * 0.32, headR * 0.22);
+        }
       }
 
       ctx.fillStyle = '#ffffff';
@@ -2382,64 +2238,78 @@
         }
       }
 
-      // TAB 2: TASKS
+      // TAB 2: TASKS (WITH MATCHED BUTTON ON INVESTIGATE SCREEN & PERSISTENT TASK STATE)
       else if (tab === 'tasks') {
         const tasks = state.pendingSlotTasks;
         if (state.staffCheckModalStep === 'investigateFile' && tasks.length > 0) {
-          const t = tasks.find(x => !x.resolved) || tasks[0];
+          const t = getActiveInvestigatingTask();
           const checkedLabel = getProfileDisplayLabel(t.checkedInProfile, t.isGuest);
           ctx.fillStyle = 'rgba(127, 29, 29, 0.85)';
-          ctx.fillRect(bodyX, bodyY, bodyW, 74);
+          ctx.fillRect(bodyX, bodyY, bodyW, 68);
           ctx.fillStyle = '#fef2f2';
-          ctx.font = 'bold 18px monospace';
+          ctx.font = 'bold 17px monospace';
           ctx.textAlign = 'left';
-          ctx.fillText(`ROUTINE CHECK — SLOT #0${t.slotNumber} (PIN ${t.pin})`, bodyX + 14, bodyY + 26);
-          ctx.font = '15px sans-serif';
-          ctx.fillText('Ask name -> Thank you -> "Do you have any photo ID on you today please sir?"', bodyX + 14, bodyY + 54);
+          ctx.fillText(`ROUTINE CHECK — SLOT #0${t.slotNumber} (PIN ${t.pin}) • Staff: ${STAFF_NAME}`, bodyX + 14, bodyY + 24);
+          ctx.font = '14px sans-serif';
+          ctx.fillText('Look over at the machine on the floor to compare against the person seated, or resolve below.', bodyX + 14, bodyY + 50);
 
-          drawPortraitOnCanvas(ctx, bodyX + 18, bodyY + 88, 96, t.checkedInProfile);
+          drawPortraitOnCanvas(ctx, bodyX + 18, bodyY + 80, 92, t.checkedInProfile);
           ctx.fillStyle = '#f8fafc';
           ctx.font = 'bold 18px sans-serif';
-          ctx.fillText(`System Check-In Photo: ${checkedLabel}`, bodyX + 132, bodyY + 120);
+          ctx.fillText(`System Check-In Photo: ${checkedLabel}`, bodyX + 126, bodyY + 110);
           ctx.fillStyle = '#fde68a';
-          ctx.font = '15px sans-serif';
-          ctx.fillText('Look over at the machine on the floor to compare against the person seated.', bodyX + 132, bodyY + 148);
-          ctx.fillStyle = '#94a3b8';
           ctx.font = '14px sans-serif';
-          ctx.fillText(`Reference traits: ${t.checkedInProfile.eyeLabel} • ${t.checkedInProfile.markLabel}`, bodyX + 132, bodyY + 172);
+          ctx.fillText(`Reference traits: ${t.checkedInProfile.eyeLabel} • ${t.checkedInProfile.markLabel}`, bodyX + 126, bodyY + 136);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '13px monospace';
+          ctx.fillText('Stepping back keeps this investigation open so you can inspect the machine & return.', bodyX + 126, bodyY + 160);
 
           drawPcButton(
             ctx,
             bodyX,
-            bodyY + 200,
+            bodyY + 184,
             bodyW,
-            48,
+            42,
+            '✅ MATCHED — Person at Slot Matches Check-In Photo (Clear Task)',
+            '#10b981',
+            '#021a11',
+            '#6ee7b7',
+            'investigateMatch',
+            t.id,
+            15
+          );
+          drawPcButton(
+            ctx,
+            bodyX,
+            bodyY + 234,
+            bodyW,
+            42,
             '🪪 Photo ID Shown -> Place Account on Hold (Up to 48h) & Offer Guest Check-In',
             '#d97706',
             '#1c1002',
             '#fde68a',
             'completeRoutineHold',
             { taskId: t.id, hadPhotoId: true },
-            16
+            15
           );
           drawPcButton(
             ctx,
             bodyX,
-            bodyY + 256,
+            bodyY + 284,
             bodyW,
-            48,
+            42,
             '🚫 No Photo ID -> Place Account on Hold (Up to 48h) & Offer Guest Check-In',
             '#dc2626',
             '#ffffff',
             '#fca5a5',
             'completeRoutineHold',
             { taskId: t.id, hadPhotoId: false },
-            16
+            15
           );
           ctx.fillStyle = '#94a3b8';
           ctx.font = '14px sans-serif';
           ctx.textAlign = 'left';
-          ctx.fillText('If asked "What about my account?": explain we need up to 48 hours to look into the image mismatch.', bodyX + 6, bodyY + 330);
+          ctx.fillText('If asked "What about my account?": explain we need up to 48 hours to look into the image mismatch.', bodyX + 6, bodyY + 348);
         } else if (tasks.length === 0) {
           ctx.fillStyle = '#111b2e';
           ctx.fillRect(bodyX, bodyY, bodyW, 112);
@@ -2457,9 +2327,10 @@
           tasks.slice(0, 3).forEach((t, idx) => {
             const ry = bodyY + idx * 116;
             const checkedLabel = getProfileDisplayLabel(t.checkedInProfile, t.isGuest);
-            ctx.fillStyle = t.resolved ? 'rgba(16, 185, 129, 0.14)' : 'rgba(127, 29, 29, 0.45)';
+            const isBeingInvestigated = !t.resolved && state.investigatingTaskId === t.id;
+            ctx.fillStyle = t.resolved ? 'rgba(16, 185, 129, 0.14)' : (isBeingInvestigated ? 'rgba(245, 158, 11, 0.16)' : 'rgba(127, 29, 29, 0.45)');
             ctx.fillRect(bodyX, ry, bodyW, 104);
-            ctx.strokeStyle = t.resolved ? '#10b981' : '#f87171';
+            ctx.strokeStyle = t.resolved ? '#10b981' : (isBeingInvestigated ? '#f59e0b' : '#f87171');
             ctx.lineWidth = 2;
             ctx.strokeRect(bodyX, ry, bodyW, 104);
 
@@ -2468,7 +2339,8 @@
             ctx.fillStyle = '#f8fafc';
             ctx.font = 'bold 18px monospace';
             ctx.textAlign = 'left';
-            ctx.fillText(`SLOT #0${t.slotNumber} • PIN ${t.pin} (${t.sourceChannel || 'KIOSK'})`, bodyX + 112, ry + 34);
+            const invBadge = isBeingInvestigated ? ' [INVESTIGATING]' : '';
+            ctx.fillText(`SLOT #0${t.slotNumber} • PIN ${t.pin} (${t.sourceChannel || 'KIOSK'})${invBadge}`, bodyX + 112, ry + 34);
             ctx.fillStyle = '#cbd5e1';
             ctx.font = '16px sans-serif';
             ctx.fillText(`Checked in: ${checkedLabel}`, bodyX + 112, ry + 62);
@@ -3308,7 +3180,8 @@
 
       recPcTexture.needsUpdate = true;
     }
-function handle3dPcMonitorTap(hit) {
+
+    function handle3dPcMonitorTap(hit) {
       if (!hit || !hit.uv) return;
       const px = hit.uv.x * recPcCanvas.width;
       const py = (1 - hit.uv.y) * recPcCanvas.height;
@@ -3329,7 +3202,9 @@ function handle3dPcMonitorTap(hit) {
           if (act === 'switchTab') {
             sfxClick();
             state.pcActiveTab = pay;
-            state.staffCheckModalStep = 'intro';
+            if (pay !== 'tasks') {
+              state.staffCheckModalStep = 'intro';
+            }
             if (pay === 'newreg') {
               promptMemberRegDetailsDialogueIfNeeded();
             }
@@ -3406,7 +3281,7 @@ function handle3dPcMonitorTap(hit) {
             clickGuestPrintPin();
             return;
           }
-          if (act === 'taskMatch') {
+          if (act === 'taskMatch' || act === 'investigateMatch') {
             resolveTaskVisualMatch(pay);
             return;
           }
@@ -3489,7 +3364,7 @@ function handle3dPcMonitorTap(hit) {
     }
 
     /* ==========================================================================
-       3D SLOT MACHINE FACTORY (WITH #1-#4 SIGN ABOVE EACH MACHINE)
+       3D SLOT MACHINE FACTORY (WITH WEIGHTED MAT, CHAIR, QR SCANNER & #1-#4 SIGN)
        ========================================================================== */
     const REEL_SYMBOLS = ['🍒', '🍋', '🔔', 'BAR', '7️⃣', '💎'];
     const slotCabinets = [];
@@ -3963,7 +3838,6 @@ function handle3dPcMonitorTap(hit) {
     registerInteractable(pcScreen, { interactType: 'pcDesktop' });
     registerInteractable(pcBezel, { interactType: 'pcDesktop' });
 
-    // Customer Photo ID placed on the reception desk when they have ID (visual only, no need to touch)
     const deskIdCardMesh = new THREE.Mesh(
       new THREE.BoxGeometry(0.34, 0.014, 0.22),
       new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
@@ -3972,7 +3846,6 @@ function handle3dPcMonitorTap(hit) {
     deskIdCardMesh.visible = false;
     deskGroup.add(deskIdCardMesh);
 
-    // 3D CHIP & PIN MACHINE ON THE RECEPTION DESK COUNTER
     const chipPinCanvas = document.createElement('canvas');
     chipPinCanvas.width = 256;
     chipPinCanvas.height = 192;
@@ -4310,7 +4183,7 @@ function handle3dPcMonitorTap(hit) {
     deskGroup.add(deskCup3D.grp);
 
     /* ==========================================================================
-4. ARTICULATED CHARACTERS (DISTINCT MARKS & COLOURS, CLEAR EYES)
+4. ARTICULATED CHARACTERS (COP UNIFORM, CAST TRAITS & SPECIAL MOVES)
        ========================================================================== */
     const FORWARD_ARM_PITCH = 0.68;
 
@@ -4318,7 +4191,7 @@ function handle3dPcMonitorTap(hit) {
       const p = normalizePortraitSpec(profileOrJacket, hairHex);
       const grp = new THREE.Group();
       const jMat = new THREE.MeshStandardMaterial({ color: p.jacketHex, roughness: 0.45 });
-      const pMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+      const pMat = new THREE.MeshStandardMaterial({ color: p.isCopUniform ? 0x0f172a : 0x1e293b, roughness: 0.7 });
       const sMat = new THREE.MeshStandardMaterial({ color: p.skinHex, roughness: 0.5 });
       const hMat = new THREE.MeshStandardMaterial({ color: p.hairHex, roughness: 0.6 });
       const eMat = new THREE.MeshBasicMaterial({ color: p.eyeHex });
@@ -4327,6 +4200,26 @@ function handle3dPcMonitorTap(hit) {
       torso.position.y = 1.38;
       torso.castShadow = true;
       grp.add(torso);
+
+      const copTrimGroup = new THREE.Group();
+      const badgeMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.11, 0.13, 0.04),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+      );
+      badgeMesh.position.set(0.18, 1.56, -0.19);
+      const tieStripe = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 0.52, 0.04),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+      );
+      tieStripe.position.set(0, 1.44, -0.19);
+      const beltMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.71, 0.1, 0.39),
+        new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.4 })
+      );
+      beltMesh.position.set(0, 0.96, 0);
+      copTrimGroup.add(badgeMesh, tieStripe, beltMesh);
+      copTrimGroup.visible = Boolean(p.isCopUniform);
+      grp.add(copTrimGroup);
 
       const headPivot = new THREE.Group();
       headPivot.position.set(0, 1.86, 0);
@@ -4378,17 +4271,26 @@ function handle3dPcMonitorTap(hit) {
       headPivot.add(markGroup);
 
       const capGroup = new THREE.Group();
+      const capColor = p.isCopUniform ? 0x1e3a8a : 0xf59e0b;
       const capDome = new THREE.Mesh(
         new THREE.SphereGeometry(0.285, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),
-        new THREE.MeshStandardMaterial({ color: 0xf59e0b })
+        new THREE.MeshStandardMaterial({ color: capColor })
       );
       capDome.position.set(0, 0.34, 0);
       const capBrim = new THREE.Mesh(
         new THREE.BoxGeometry(0.36, 0.04, 0.24),
-        new THREE.MeshStandardMaterial({ color: 0xf59e0b })
+        new THREE.MeshStandardMaterial({ color: capColor })
       );
       capBrim.position.set(0, 0.32, -0.26);
       capGroup.add(capDome, capBrim);
+      if (p.isCopUniform) {
+        const capBadge = new THREE.Mesh(
+          new THREE.BoxGeometry(0.1, 0.08, 0.03),
+          new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+        );
+        capBadge.position.set(0, 0.42, -0.27);
+        capGroup.add(capBadge);
+      }
       capGroup.visible = Boolean(p.hasCap);
       headPivot.add(capGroup);
 
@@ -4459,7 +4361,60 @@ function handle3dPcMonitorTap(hit) {
     player.rotation.y = Math.PI / 2;
     scene.add(player);
 
-    function clearTimeoutsList() {
+    function triggerStorySpecialAbility(custId) {
+      const cust = state.floorCustomers.find(c => c.id === custId);
+      if (!cust) return;
+      const moveKey = cust.profile?.abilityMove || 'swatTakedown';
+      cust.specialMoveTimer = 1.65;
+      cust.specialMoveType = moveKey;
+      cust.specialMoveShown = true;
+      sfxPinBeep();
+      setTimeout(() => sfxSuccess(), 180);
+      logStaffNotification(
+        `SPECIAL ABILITY: ${cust.profile?.abilityName || 'STORY MOVE'}`,
+        `${cust.name} performed ${cust.profile?.abilityName || 'a story move'} at the desk: ${cust.profile?.abilityLine || ''}`,
+        'amber'
+      );
+      syncRpgDialogueDom();
+    }
+
+    function updateCustomerSpecialMoves(dt) {
+      state.floorCustomers.forEach(c => {
+        if (!c.specialMoveTimer || c.specialMoveTimer <= 0) return;
+        c.specialMoveTimer = Math.max(0, c.specialMoveTimer - dt);
+        const t = 1 - (c.specialMoveTimer / 1.65);
+        const grp = c.rig.grp;
+
+        if (c.specialMoveType === 'swatTakedown') {
+          c.rig.lArmP.rotation.x = Math.sin(t * Math.PI * 2) * 1.15;
+          c.rig.rArmP.rotation.x = Math.sin(t * Math.PI * 2) * 1.15;
+          grp.position.y = Math.abs(Math.sin(t * Math.PI)) * 0.16;
+        } else if (c.specialMoveType === 'bulkheadLockdown') {
+          grp.rotation.y += dt * 11;
+          c.rig.rArmP.rotation.x = 1.25;
+        } else if (c.specialMoveType === 'signalDodge') {
+          grp.position.y = Math.abs(Math.sin(t * Math.PI * 2)) * 0.28;
+          c.rig.headPivot.rotation.z = Math.sin(t * Math.PI * 4) * 0.25;
+        } else if (c.specialMoveType === 'markerSpin') {
+          grp.rotation.y -= dt * 12;
+          c.rig.lArmP.rotation.x = -0.9;
+          c.rig.rArmP.rotation.x = 1.1;
+        } else if (c.specialMoveType === 'safeCrack') {
+          c.rig.headPivot.rotation.y = Math.sin(t * Math.PI * 6) * 0.45;
+          c.rig.rArmP.rotation.x = 1.35;
+        }
+
+        if (c.specialMoveTimer <= 0) {
+          grp.position.y = 0;
+          c.rig.headPivot.rotation.z = 0;
+          c.rig.headPivot.rotation.y = 0;
+          c.rig.lArmP.rotation.x = 0;
+          c.rig.rArmP.rotation.x = 0;
+          c.specialMoveType = null;
+        }
+      });
+    }
+function clearTimeoutsList() {
       while (spawnTimeouts.length > 0) {
         clearTimeout(spawnTimeouts.pop());
       }
@@ -4472,6 +4427,7 @@ function handle3dPcMonitorTap(hit) {
       state.slotOccupants = { 1: null, 2: null, 3: null, 4: null };
       state.pendingSlotTasks = [];
       state.staffCheckModalStep = 'intro';
+      state.investigatingTaskId = null;
       state.inspectedCustomerId = null;
       state.activeDeskCustomerId = null;
       state.openedMemberId = null;
@@ -4516,7 +4472,7 @@ function handle3dPcMonitorTap(hit) {
       const seqNum = state.floorCustomerCounter;
       const channels = ['desk', 'kiosk', 'desk', 'mobile'];
       const chosenChannel = channel || channels[(seqNum - 1) % channels.length];
-      const profileKeys = ['nadia', 'kalean', 'rory', 'dave'];
+      const profileKeys = ['maya', 'marcus', 'viktor', 'dante'];
       const chosenProfile = customSpec
         ? { ...customSpec }
         : { ...PERSON_PROFILES[profileKeys[(seqNum - 1) % profileKeys.length]] };
@@ -4569,6 +4525,10 @@ function handle3dPcMonitorTap(hit) {
         drinkCycleIndex: 0,
         lockedDrink: null,
         requestFulfilled: false,
+        servedReadyForAbility: false,
+        specialMoveTimer: 0,
+        specialMoveType: null,
+        specialMoveShown: false,
         holdingCup: false,
         holdingSlip: false,
         holdingPhone: isMobile,
@@ -4621,6 +4581,10 @@ function handle3dPcMonitorTap(hit) {
         drinkCycleIndex: 0,
         lockedDrink: null,
         requestFulfilled: true,
+        servedReadyForAbility: false,
+        specialMoveTimer: 0,
+        specialMoveType: null,
+        specialMoveShown: false,
         holdingCup: false,
         holdingSlip: false,
         holdingPhone: false,
@@ -5250,9 +5214,9 @@ function handle3dPcMonitorTap(hit) {
           id: 'ex_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
           name: entryName,
           username: f.username || 'N/A (Non-Member)',
-          dob: f.dob || '14/08/1994',
-          phone: f.phone || '07700 900000',
-          email: f.email || 'excluded@example.co.uk',
+          dob: f.dob || '04/02/1984',
+          phone: f.phone || '07700 903***',
+          email: f.email || 'vinny.moretti@mirage.co.uk',
           duration: durLabel,
           excludedUntil: computeExcludedUntilText(durLabel),
           channel: 'Reception Desk',
@@ -5260,7 +5224,7 @@ function handle3dPcMonitorTap(hit) {
           loggedAt: nowTime(),
           photoRevealed: false,
           unscrambling: false,
-          profile: cust ? { ...cust.profile } : { ...PERSON_PROFILES.kalean }
+          profile: cust ? { ...cust.profile } : { ...PERSON_PROFILES.vinny }
         });
         logStaffNotification('EXCLUSION AGREEMENT PRINTED', `${entryName} agreed (${durLabel}) via Reception Desk • Staff Member: ${STAFF_NAME}. Printed agreement & added to Self-Excluded.`, 'green');
         if (cust) {
@@ -5313,7 +5277,7 @@ function handle3dPcMonitorTap(hit) {
       const activeCust = state.floorCustomers.find(c => c.id === r.customerId) ||
         getActiveDeskCustomer() ||
         state.floorCustomers[0];
-      r.capturedProfile = activeCust ? { ...activeCust.profile } : { ...PERSON_PROFILES.nadia };
+      r.capturedProfile = activeCust ? { ...activeCust.profile } : { ...PERSON_PROFILES.maya };
       r.photoTaken = true;
       r.askedIdAfterConflict = false;
       r.idRouletteRunning = false;
@@ -5671,7 +5635,7 @@ function handle3dPcMonitorTap(hit) {
           memberNumber: memNum,
           dob: r.dob || '01/01/1995',
           email: r.email || 'member@example.co.uk',
-          phone: r.phone || '07700 900777',
+          phone: r.phone || '07700 905***',
           depositLimit: 'None',
           openedVia: 'Reception',
           staffName: STAFF_NAME,
@@ -5679,7 +5643,7 @@ function handle3dPcMonitorTap(hit) {
           timeOpened: nowTime(),
           balancePounds: 0.00,
           photoRevealed: false,
-          profile: r.capturedProfile ? { ...r.capturedProfile } : { ...PERSON_PROFILES.nadia },
+          profile: r.capturedProfile ? { ...r.capturedProfile } : { ...PERSON_PROFILES.maya },
           evoucher: null,
           transactions: []
         };
@@ -5724,7 +5688,7 @@ function handle3dPcMonitorTap(hit) {
       }
 
       sfxShutter();
-      g.capturedProfile = activeGuestCust ? { ...activeGuestCust.profile } : { ...PERSON_PROFILES.nadia };
+      g.capturedProfile = activeGuestCust ? { ...activeGuestCust.profile } : { ...PERSON_PROFILES.maya };
       g.photoReady = false;
       g.burstRunning = true;
       g.burstTicksRemaining = 7;
@@ -5825,7 +5789,7 @@ function handle3dPcMonitorTap(hit) {
     }
 
     /* ==========================================================================
-       FALLOUT / SKYRIM-STYLE DIALOGUE RENDERER (STRICTLY FOR ACTIVE DESK CUSTOMER)
+       FALLOUT / SKYRIM-STYLE DIALOGUE RENDERER (INCLUDING SPECIAL ABILITY ONCE SERVED)
        ========================================================================== */
     function renderTwoChoiceRoulette(optsEl, flow, yesText, noText, onPickWhenReady = null) {
       const items = [
@@ -5867,6 +5831,15 @@ function handle3dPcMonitorTap(hit) {
       });
     }
 
+    function appendSpecialAbilityOption(options, cust) {
+      if (!cust || !cust.servedReadyForAbility || !cust.profile?.abilityName) return;
+      options.push({
+        label: `"Show us your special ability." (${cust.profile.abilityName})`,
+        greenHighlight: true,
+        fn: () => triggerStorySpecialAbility(cust.id)
+      });
+    }
+
     function renderChipPinDialogueSteps(optsEl, speechEl, hintEl, cust, topFlow) {
       const memRec = state.registeredMembers.find(m => m.id === topFlow.memberId) ||
         state.registeredMembers.find(m => m.id === cust.memberRecordId) ||
@@ -5888,8 +5861,17 @@ function handle3dPcMonitorTap(hit) {
         speechEl.textContent = `"I've inserted my card and entered my PIN on the terminal."`;
         hintEl.textContent = `Chip & PIN terminal shows PIN: **** OK — click PROCESS £100.00 PAYMENT on Penumbra OS.`;
       } else {
-        speechEl.textContent = `"Cheers—I can see the £100.00 credited and I've got my session PIN (${topFlow.sessionPinIssued || cust.pin}). Heading over to Slot #0${cust.slotNumber} to have a good play!"`;
-        hintEl.textContent = `${cust.name} is playing Slot #0${cust.slotNumber}, will win £100.00, and will join the back of the queue with a £200.00 eVoucher.`;
+        cust.servedReadyForAbility = true;
+        speechEl.textContent = cust.specialMoveShown
+          ? `${cust.profile.abilityLine} [${cust.profile.abilityName}]`
+          : `"Cheers—I can see the £100.00 credited and I've got my session PIN (${topFlow.sessionPinIssued || cust.pin})."`;
+        const abBtn = document.createElement('button');
+        abBtn.className = 'rpg-option-btn green-highlight';
+        abBtn.innerHTML = `<span class="rpg-option-key">1</span><span>"Show us your special ability." (${escapeHtml(cust.profile.abilityName)})</span>`;
+        abBtn.onclick = () => triggerStorySpecialAbility(cust.id);
+        optsEl.appendChild(abBtn);
+        currentRpgOptionHandlers = [() => triggerStorySpecialAbility(cust.id)];
+        hintEl.textContent = `Ask ${cust.name} to show their special ability before they head to Slot #0${cust.slotNumber}.`;
       }
     }
 
@@ -5931,7 +5913,16 @@ function handle3dPcMonitorTap(hit) {
       let useCustomRouletteDom = false;
       const options = [];
 
-      if (!cust.requestTriggered) {
+      if (cust.servedReadyForAbility && cust.specialMoveShown) {
+        reqTag.textContent = `SPECIAL ABILITY: ${cust.profile.abilityName.toUpperCase()}${queueNote}`;
+        speechEl.textContent = `${cust.profile.abilityLine}`;
+        options.push({
+          label: `Watch ${cust.name}'s ${cust.profile.abilityName} again.`,
+          greenHighlight: true,
+          fn: () => triggerStorySpecialAbility(cust.id)
+        });
+        hintEl.textContent = `${cust.name} just demonstrated ${cust.profile.abilityName}.`;
+      } else if (!cust.requestTriggered) {
         reqTag.textContent = `WAITING AT COUNTER // CLICK TO TRIGGER REQUEST${queueNote}`;
         speechEl.textContent = `"Good day! Ready when you are."`;
         options.push({
@@ -5948,7 +5939,7 @@ function handle3dPcMonitorTap(hit) {
         const topFlow = state.memberTopUpFlow;
         reqTag.textContent = `ROUTE B: MEMBER CHECK-IN + £100.00 CARD TOP-UP${queueNote}`;
         if (!topFlow.askedDetails) {
-          speechEl.textContent = `"Hi Sam—I'm already a member here. I'd like to check in and top up £100.00 onto my account by card, please."`;
+          speechEl.textContent = `"Hi Kalean—I'm already a member here. I'd like to check in and top up £100.00 onto my account by card, please."`;
           options.push({
             label: `"No problem at all. Could I take your membership details so I can pull up your account?"`,
             greenHighlight: true,
@@ -5971,7 +5962,7 @@ function handle3dPcMonitorTap(hit) {
         reqTag.textContent = `£200.00 EVOUCHER PAYOUT (£100 TOP-UP + £100 WIN) // ${termLabel.toUpperCase()}${queueNote}`;
 
         if (!evFlow.askedMemberDetails) {
-          speechEl.textContent = `"Hi Sam—I've just had a great session on ${termLabel}, won £100.00 on top of my £100.00 deposit, and cashed out this £200.00 eVoucher at ${cashoutTime}! Could you process the £200.00 back onto my physical bank card?"`;
+          speechEl.textContent = `"Hi Kalean—I've just had a great session on ${termLabel}, won £100.00 on top of my £100.00 deposit, and cashed out this £200.00 eVoucher at ${cashoutTime}! Could you process the £200.00 back onto my physical bank card?"`;
           options.push({
             label: `"Congrats on the win! Could I take your membership details so I can pull up your account?"`,
             greenHighlight: true,
@@ -5990,17 +5981,20 @@ function handle3dPcMonitorTap(hit) {
           });
           hintEl.textContent = `Wrap up the payout by asking if there is anything else you can help with.`;
         } else {
+          cust.servedReadyForAbility = true;
           speechEl.textContent = `"No thank you"`;
           options.push({
             label: `"No problem at all—enjoy your £200.00 and have a great day!" (Member leaves)`,
             greenHighlight: true,
             fn: () => { completeEvoucherCustomerDeparture(cust.id); }
           });
-          hintEl.textContent = `${cust.name} said "No thank you"—complete payout and let them leave the venue.`;
+          appendSpecialAbilityOption(options, cust);
+          hintEl.textContent = `${cust.name} is served—ask to show their special ability or let them leave.`;
         }
       } else if (cust.lockedRequest === 'Hot Drink') {
         const ord = state.activeCoffeeOrder;
         if (ord && ord.status === 'served' && ord.customerId === cust.id) {
+          cust.servedReadyForAbility = true;
           reqTag.textContent = `COFFEE SERVED // FOLLOW-UP${queueNote}`;
           if (!cust.postCoffeeAsked) {
             speechEl.textContent = `"Lovely ${ord.drinkName}, cheers!"`;
@@ -6008,7 +6002,8 @@ function handle3dPcMonitorTap(hit) {
               label: `"Is there anything else I can help you with?"`,
               fn: () => { askAnythingElseAfterCoffee(cust.id); }
             });
-            hintEl.textContent = `Ask if there is anything else they need—they won't walk out with a free drink.`;
+            appendSpecialAbilityOption(options, cust);
+            hintEl.textContent = `Ask for their special ability or follow up on anything else they need.`;
           } else {
             const followText = cust.postCoffeeFollowup === 'Guest Check-In'
               ? `"Actually yes—I'd like to check in as a guest, please."`
@@ -6020,7 +6015,8 @@ function handle3dPcMonitorTap(hit) {
               label: `Start ${cust.postCoffeeFollowup} on Penumbra OS.`,
               fn: () => { transitionFromPostCoffeeFollowup(cust.id); }
             });
-            hintEl.textContent = `Click to open ${cust.postCoffeeFollowup} on Penumbra OS and close chat (reopen anytime via Talk to Customer).`;
+            appendSpecialAbilityOption(options, cust);
+            hintEl.textContent = `Click to open ${cust.postCoffeeFollowup} on Penumbra OS or ask for their special ability.`;
           }
         } else {
           reqTag.textContent = (cust.lockedDrink ? `HOT DRINK // ${cust.lockedDrink.toUpperCase()}` : 'HOT DRINK // CHOOSING...') + queueNote;
@@ -6069,7 +6065,10 @@ function handle3dPcMonitorTap(hit) {
           speechEl.textContent = `"Great, I can see my photo on your screen! Ready for my 4-digit PIN slip."`;
           hintEl.textContent = 'Turn to the monitor and click PRINT PIN.';
         } else {
+          cust.servedReadyForAbility = true;
           speechEl.textContent = `"Got my PIN (${g.printedPin})—cheers! Heading over to Slot #0${cust.slotNumber}."`;
+          appendSpecialAbilityOption(options, cust);
+          hintEl.textContent = `Guest checked in—ask to show their special ability!`;
         }
       } else if (cust.lockedRequest === 'Self-Exclude') {
         const f = state.selfExcludeFlow;
@@ -6283,13 +6282,15 @@ function handle3dPcMonitorTap(hit) {
           }
         } else if (r.createdMember) {
           if (!r.postRegAskedAnythingElse) {
+            cust.servedReadyForAbility = true;
             speechEl.textContent = `"Brilliant, thank you for setting up my membership account!"`;
             options.push({
               label: `"You're all set! Is there anything else I can help you with?"`,
               greenHighlight: true,
               fn: () => { staffAskPostRegAnythingElse(cust.id); }
             });
-            hintEl.textContent = `Ask if there is anything else you can help with — ${cust.name} wants to deposit £100 via card.`;
+            appendSpecialAbilityOption(options, cust);
+            hintEl.textContent = `Ask to see ${cust.name}'s special ability or check if they want a £100 card deposit.`;
           } else {
             useCustomRouletteDom = true;
             renderChipPinDialogueSteps(optsEl, speechEl, hintEl, cust, state.memberTopUpFlow);
@@ -6377,9 +6378,9 @@ function handle3dPcMonitorTap(hit) {
       state.floorCustomers.forEach(c => {
         c.rig.heldCup.cupLiquid.material.color.setHex(drinkObj.color);
         c.rig.heldCup.grp.visible = Boolean(c.holdingCup);
-        if (!c.holdingCup && !c.holdingSlip && !c.holdingPhone) {
+        if (!c.holdingCup && !c.holdingSlip && !c.holdingPhone && (!c.specialMoveTimer || c.specialMoveTimer <= 0)) {
           c.rig.rArmP.rotation.x = 0;
-        } else {
+        } else if (c.holdingCup || c.holdingSlip || c.holdingPhone) {
           c.rig.rArmP.rotation.x = FORWARD_ARM_PITCH;
         }
       });
@@ -6492,6 +6493,7 @@ function handle3dPcMonitorTap(hit) {
           const cust = state.floorCustomers.find(c => c.id === ord.customerId);
           if (cust) {
             cust.holdingCup = true;
+            cust.servedReadyForAbility = true;
             cust.postCoffeeAsked = false;
             cust.postCoffeeFollowup = null;
             state.inspectedCustomerId = cust.id;
@@ -6651,8 +6653,8 @@ function handle3dPcMonitorTap(hit) {
           spawnCustomer(
             null,
             null,
-            doNaturalSwap ? PERSON_PROFILES.rory : null,
-            doNaturalSwap ? { willSwapAfterUnlock: true, swapCompanionProfile: PERSON_PROFILES.dave } : {}
+            doNaturalSwap ? PERSON_PROFILES.viktor : null,
+            doNaturalSwap ? { willSwapAfterUnlock: true, swapCompanionProfile: PERSON_PROFILES.dante } : {}
           );
         }
       }
@@ -6841,7 +6843,7 @@ function handle3dPcMonitorTap(hit) {
           c.timer -= dt;
           if (c.willSwapAfterUnlock && !c.swapTriggered && c.timer <= 1.2) {
             c.swapTriggered = true;
-            spawnFloorSwapCompanion(c.slotNumber, c.pin, c.profile, c.swapCompanionProfile || PERSON_PROFILES.dave, c.id);
+            spawnFloorSwapCompanion(c.slotNumber, c.pin, c.profile, c.swapCompanionProfile || PERSON_PROFILES.dante, c.id);
             logStaffNotification('FLOOR HANDOFF STARTING', `${c.profile.shortName} is stepping back from Slot #0${c.slotNumber} as another person walks over.`, 'amber');
           }
           if (c.timer <= 0) {
@@ -7002,12 +7004,16 @@ function handle3dPcMonitorTap(hit) {
       sfxSuccess();
       task.resolved = true;
       task.outcome = 'MATCHED';
+      if (state.investigatingTaskId === taskId) {
+        state.investigatingTaskId = null;
+        state.staffCheckModalStep = 'intro';
+      }
       const occ = state.slotOccupants[task.slotNumber];
       if (occ && occ.taskId === taskId) {
         occ.faceCheckResolved = true;
         occ.mismatch = false;
       }
-      logStaffNotification('TASK MATCHED', `Visual check on Slot #0${task.slotNumber} (${task.checkedInName}) confirmed as MATCH.`, 'green');
+      logStaffNotification('TASK MATCHED', `Visual check on Slot #0${task.slotNumber} (${task.checkedInName}) confirmed as MATCH by ${STAFF_NAME}.`, 'green');
       updateHud();
     }
 
@@ -7015,9 +7021,10 @@ function handle3dPcMonitorTap(hit) {
       const task = state.pendingSlotTasks.find(t => t.id === taskId);
       if (!task) return;
       sfxClick();
+      state.investigatingTaskId = task.id;
       state.selectedSlotId = task.slotNumber;
       state.staffCheckModalStep = 'investigateFile';
-      logStaffNotification('INVESTIGATING MACHINE CHECK', `Routine check on Slot #0${task.slotNumber}: asking name & photo ID.`, 'amber');
+      logStaffNotification('INVESTIGATING MACHINE CHECK', `Routine check on Slot #0${task.slotNumber} started by ${STAFF_NAME}.`, 'amber');
       drawReceptionPcScreen();
     }
 
@@ -7037,9 +7044,12 @@ function handle3dPcMonitorTap(hit) {
 
       logStaffNotification(
         'ACCOUNT ON HOLD (UP TO 48H)',
-        `Slot #0${task.slotNumber} (${hadPhotoId ? 'Photo ID shown' : 'No ID'}): Account placed on hold up to 48 hours; guest check-in offered today.`,
+        `Slot #0${task.slotNumber} (${hadPhotoId ? 'Photo ID shown' : 'No ID'}) — logged by ${STAFF_NAME}: Account placed on hold up to 48 hours; guest check-in offered today.`,
         'red'
       );
+      if (state.investigatingTaskId === taskId) {
+        state.investigatingTaskId = null;
+      }
       state.staffCheckModalStep = 'intro';
       updateHud();
     }
@@ -7274,19 +7284,19 @@ function handle3dPcMonitorTap(hit) {
       updateHud();
 
       spawnTimeouts.push(setTimeout(() => {
-        spawnCustomer('desk', 'Member Registration', PERSON_PROFILES.nadia, { preferredSlot: 2 });
+        spawnCustomer('desk', 'Member Registration', PERSON_PROFILES.maya, { preferredSlot: 2 });
       }, 350));
 
       spawnTimeouts.push(setTimeout(() => {
-        spawnCustomer('desk', 'Member Check-In & Top-Up', PERSON_PROFILES.kalean, { preferredSlot: 3 });
+        spawnCustomer('desk', 'Member Check-In & Top-Up', PERSON_PROFILES.marcus, { preferredSlot: 3 });
       }, 1550));
 
       spawnTimeouts.push(setTimeout(() => {
-        spawnCustomer('desk', 'Self-Exclude', PERSON_PROFILES.rory, { preferredSlot: 4 });
+        spawnCustomer('desk', 'Self-Exclude', PERSON_PROFILES.viktor, { preferredSlot: 4 });
       }, 2750));
 
       spawnTimeouts.push(setTimeout(() => {
-        spawnCustomer('mobile', null, PERSON_PROFILES.dave, { preferredSlot: 1 });
+        spawnCustomer('mobile', null, PERSON_PROFILES.dante, { preferredSlot: 1 });
       }, 3950));
     }
 
@@ -7302,6 +7312,7 @@ function handle3dPcMonitorTap(hit) {
       updateRegistrationIdRoulette(dt);
       updateMemberRegReplySequence(dt);
       updateMemberRegPhotoBurst(dt);
+      updateCustomerSpecialMoves(dt);
 
       let moving = false;
 
@@ -7421,6 +7432,7 @@ function handle3dPcMonitorTap(hit) {
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
+    initStaffShift();
     animate();
   </script>
 </body>
