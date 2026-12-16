@@ -972,53 +972,42 @@
       }) || null;
     }
 
-    function blockGuestCheckInDueToExclusion(cust, matchedExclusion, contextLabel = 'Guest Check-In') {
-      const who = cust?.name || matchedExclusion.name || 'Customer';
-      const reason = `Blocked ${contextLabel} for ${who}: active self-exclusion on file (${matchedExclusion.duration}, logged via ${matchedExclusion.channel}).`;
-      sfxBlocked();
-      logStaffNotification('SELF-EXCLUSION MATCH BLOCKED GUEST', reason, 'red');
-      state.pcActiveTab = 'excludedlist';
+    function clickGuestPrintPin() {
+      const g = state.guestCheckIn;
+      if (!g.photoReady || g.burstRunning) {
+        sfxBlocked();
+        return;
+      }
+      const cust = state.floorCustomers.find(c => c.id === g.customerId);
+      const coolHit = findCoolingOffMatch({ profile: g.capturedProfile || cust?.profile });
+      if (coolHit) {
+        blockDueToCoolingOff(cust, coolHit, 'Guest PIN Print');
+        return;
+      }
+      const excludedHit = findSelfExclusionMatch({ profile: g.capturedProfile || cust?.profile });
+      if (excludedHit) {
+        blockGuestCheckInDueToExclusion(cust, excludedHit, 'Guest PIN Print');
+        return;
+      }
+
+      sfxSuccess();
+      const pinCode = cust ? cust.pin : (g.printedPin || '4829');
+      g.pinPrinted = true;
+      g.printedPin = pinCode;
+      g.pinCollected = true;
 
       if (cust) {
         cust.requestFulfilled = true;
         cust.atDeskFront = false;
-        cust.stage = 'leaving';
-        releaseSlotForCustomer(cust.id, cust.slotNumber);
-        advanceDeskQueueIfNeeded(cust.id, reason);
-      } else {
-        returnPenumbraOsToNormalScreen(reason);
+        cust.stage = 'toSlot';
+        cust.holdingSlip = true;
+        if (state.inspectedCustomerId === cust.id) state.inspectedCustomerId = null;
+        advanceDeskQueueIfNeeded(cust.id, `Guest PIN ${pinCode} printed for Slot #0${g.targetSlot}`);
       }
+
+      logStaffNotification('4-DIGIT GUEST PIN PRINTED', `Self-exclusion & 24h cooling-off DB clear • Printed anonymous guest PIN ${pinCode} on desk printer for Slot #0${g.targetSlot}.`, 'green');
       updateHud();
     }
-
-    function blockDueToCoolingOff(cust, coolRec, contextLabel = 'Guest Check-In / Member Registration') {
-      const who = cust?.name || coolRec.name || 'Customer';
-      const reason = `Blocked ${contextLabel} for ${who}: 24-hour cooling-off lock active (logged ${coolRec.loggedAt} after declining self-exclusion T&Cs; expires ${coolRec.expiresAt}).`;
-      sfxBlocked();
-      logStaffNotification('24-HOUR COOLING-OFF LOCK BLOCK', reason, 'red');
-      state.pcActiveTab = 'excludedlist';
-
-      if (cust) {
-        cust.requestFulfilled = true;
-        cust.atDeskFront = false;
-        cust.stage = 'leaving';
-        releaseSlotForCustomer(cust.id, cust.slotNumber);
-        advanceDeskQueueIfNeeded(cust.id, reason);
-      } else {
-        returnPenumbraOsToNormalScreen(reason);
-      }
-      updateHud();
-    }
-
-    function maskPhoneLastThree(phone) {
-      const str = String(phone || '');
-      if (!str) return '';
-      if (str.length >= 3) {
-        return str.slice(0, -3) + '***';
-      }
-      return '***';
-    }
-
     function isAnonymousGuestCustomer(cust) {
       if (!cust) return false;
       return cust.lockedRequest === 'Guest Check-In' || (cust.accountType === 'guest' && cust.channel !== 'mobile');
@@ -5921,15 +5910,18 @@ function clearTimeoutsList() {
           greenHighlight: true,
           fn: () => triggerStorySpecialAbility(cust.id)
         });
-        hintEl.textContent = `${cust.name} just demonstrated ${cust.profile.abilityName}.`;
-      } else if (!cust.requestTriggered) {
-        reqTag.textContent = `WAITING AT COUNTER // CLICK TO TRIGGER REQUEST${queueNote}`;
-        speechEl.textContent = `"Good day! Ready when you are."`;
         options.push({
-          label: `Ask how you can help ${getCustomerShortLabel(cust)} today.`,
-          fn: () => { triggerCustomerRequest(cust); }
+          label: `Done with ${getCustomerShortLabel(cust)} — clear desk & continue.`,
+          fn: () => {
+            cust.requestFulfilled = true;
+            cust.atDeskFront = false;
+            cust.stage = cust.pin ? 'toSlot' : 'leaving';
+            if (!cust.pin) releaseSlotForCustomer(cust.id, cust.slotNumber);
+            advanceDeskQueueIfNeeded(cust.id, `${cust.name} finished special ability demo`);
+            updateHud();
+          }
         });
-        hintEl.textContent = `Click the customer (or option 1) to trigger their request.`;
+        hintEl.textContent = `Replay ${cust.name}'s move or click option 2 to finish and serve the next customer.`;
       } else if (!cust.lockedRequest) {
         const curReq = cust.forcedCategory || REQUEST_CYCLE_OPTIONS[cust.requestCycleIndex % REQUEST_CYCLE_OPTIONS.length];
         reqTag.textContent = `LOCKING REQUEST: ${curReq.toUpperCase()}...${queueNote}`;
